@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Hält die Lehmwand trocken?</title>
+<meta name="description" content="Interactive moisture study of clay facade elements. Play one year of rain, frost and drying through a wall section, switch the wall type and the rain protection, follow a Glaser diagram by hand with sliders, and compare Abaqus, EdelweissFE/Marmot and own codes on sections through the fasteners. German page on a cobalt blue ground. Also: hygrothermal simulation, condensation calculator, mould index.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../fonts/barlow.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/" aria-current=page>Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html">Berichte</a></nav>
+<header class="band blue hero">
+  <div class="head"><h1>Hält die Lehmwand trocken?</h1>
+  <p class="lead">Ja, wenn der Regen nicht an den Lehm kommt und die Wand trocken eingebaut wird. Welche der Wände man baut, ist dafür fast egal: Ohne Regen bleiben alle trocken genug, mit Regen auf nacktem Lehm versagen alle.</p></div>
+  <div class="big3" id="big3"></div>
+  <p class="small" id="bignote"></p>
+  <h2>Was zu tun ist</h2>
+  <ol class="todo" id="todo"></ol>
+</header>
+
+<nav class="scroll links" aria-label="Abschnitte"><a href="#jahr">Ein Jahr in der Wand</a><a href="#vergleich">Alle Wände</a><a href="#schutz">Regenschutz</a><a href="#trocknen">Austrocknen</a><a href="#hand">Handrechnung</a><a href="#codes">Abaqus und Marmot</a><a href="#offen">Was offen ist</a></nav>
+
+<section class="band" id="jahr"><h2>Ein Jahr in der Wand</h2>
+  <p>Links ist außen, rechts der Raum. Je blauer, desto feuchter. <b>Relative Feuchte</b> heißt: wie voll die Luft in den Poren mit Wasserdampf ist. Bei 100 % wird aus Dampf Wasser.</p>
+  <div class="pick">
+    <label for="wV">Wand<select id="wV"></select></label>
+    <label for="wP">Regenschutz<select id="wP"></select></label>
+    <label for="wS">Einbau<select id="wS"><option value="dry">trocken (60 % Feuchte)</option><option value="damp">feucht (80 % Feuchte)</option><option value="wet">mit frischem, nassem Lehm</option></select></label>
+    <div class="lab"><span id="lmu">Putz bremst Dampf (µ)</span><div class="seg" id="wM" role="group" aria-labelledby="lmu"></div></div>
+    <div class="lab"><span id="lyr">Jahr nach dem Einbau</span><div class="seg" id="wY" role="group" aria-labelledby="lyr"></div></div>
+  </div>
+  <p class="small" id="wNote"></p>
+  <div class="sim">
+    <div class="simhead"><b id="wDate"></b><span id="wOut"></span></div>
+    <div id="wall"><canvas id="wc" role="img" aria-label="Schnitt durch die Wand mit Regen, Feuchte, Schimmel und Frost"></canvas><p class="wait" id="wwait">Zeitreihen werden geladen</p></div>
+    <svg id="wcurve" role="img" aria-label="Relative Feuchte und Temperatur durch die Wand"></svg>
+    <div id="wprobe" aria-live="off"></div>
+    <div id="wwater"></div>
+    <div class="play"><button type="button" class="go" id="wplay">Jahr abspielen</button><div class="time"><svg id="wtime" aria-hidden="true"></svg><input type="range" id="wt" min="0" max="182" value="54" aria-label="Tag im Jahr"></div></div>
+  </div>
+  <div id="wsum" aria-live="polite"></div>
+  <details><summary>Was die Zeichen bedeuten</summary>
+    <div class="keys" id="wkeys"></div></details>
+</section>
+
+<section class="band tint" id="vergleich"><h2>Der Regen entscheidet, nicht die Bauart</h2>
+  <p>Alle Wände mit 38&nbsp;cm Ziegel dahinter, Westseite, Wien 2019, einmal ohne Regen und einmal mit Regen auf dem ungeschützten Lehm. <b>µ</b> sagt, wie stark ein Material den Dampf bremst. Beim Lehmputz ist es unsicher, deshalb stehen beide Werte da.</p>
+  <div class="seg" id="cq" role="group" aria-label="Größe"></div>
+  <p id="cexp"></p>
+  <div class="chart" id="cmp"></div>
+  <div class="legend" id="cleg"></div>
+  <p class="small" id="cnote"></p>
+  <h3>Neben Holz und Stahl</h3>
+  <p id="sectext"></p>
+  <table class="stack kv" id="sectab"></table>
+  <details><summary>Alle Zahlen und weitere Entwürfe</summary><div class="scroll"><table id="cmptab"></table></div><p class="small" id="cmpnote"></p></details>
+</section>
+
+<section class="band" id="schutz"><h2>Nur zwei Mittel gegen Regen reichen</h2>
+  <p id="protlead"></p>
+  <div class="seg" id="pv" role="group" aria-label="Wand"></div>
+  <div id="prot"></div>
+  <p class="small" id="protnote"></p>
+  <div class="three" id="prot3"></div>
+</section>
+
+<section class="band blue" id="trocknen"><h2>Trockene Lehmplatten statt nasser Füllung</h2>
+  <p id="drylead"></p>
+  <div class="row2"><div class="seg" id="dm" role="group" aria-label="Einbau im"></div></div>
+  <div id="dry"></div>
+  <p class="small" id="drynote"></p>
+  <h3>Auch das Holz muss trocken sein</h3>
+  <p id="starttext"></p>
+  <table class="stack kv" id="starttab"></table>
+</section>
+
+<section class="band" id="hand"><h2>Zum Nachrechnen: das Glaser-Verfahren</h2>
+  <p>Man zeichnet zwei Linien durch die Wand. Die eine zeigt, wie viel Dampf die Luft an jeder Stelle halten kann (<b>Sättigungsdruck</b>, hängt nur von der Temperatur ab). Die andere zeigt, wie viel Dampf da ist (<b>Dampfdruck</b>). Wo die zweite die erste berührt, wird Dampf zu Wasser. Dieses Wasser heißt Kondensat oder Tauwasser.</p>
+  <div class="live">
+    <div>
+      <div class="pick two2"><label for="gV">Wand<select id="gV"></select></label><label for="gP">Schnitt durch<select id="gP"></select></label></div>
+      <div id="gs"></div>
+      <button type="button" id="greset">Normklima wiederherstellen</button>
+    </div>
+    <div>
+      <div class="chart" id="gl"></div>
+      <div id="gres" aria-live="polite"></div>
+    </div>
+  </div>
+  <h3>Der Rechenweg mit diesen Zahlen</h3>
+  <ol class="steps" id="gsteps"></ol>
+  <h3>Handrechnung neben Finite-Elemente-Rechnung</h3>
+  <p id="cmphand"></p>
+  <table class="stack kv" id="handtab"></table>
+  <div class="three" id="why"></div>
+  <h3>Vier weitere Handwerte</h3>
+  <table class="stack" id="hand3"></table>
+</section>
+
+<section class="band tint" id="codes"><h2>Abaqus und EdelweissFE rechnen dasselbe</h2>
+  <p id="codelead"></p>
+  <table class="stack" id="indep"></table>
+  <h3>So groß sind die Unterschiede</h3>
+  <p id="difftext"></p>
+  <div class="chart" id="diff"></div>
+  <h3>Schnitte durch die Befestigungen</h3>
+  <p>Ein Wintertag, der nie endet: außen <span data-n="hs/Te:0"></span>&nbsp;°C und 80&nbsp;% Feuchte, innen 20&nbsp;°C und 50&nbsp;%. Diese Rechnung kennt kein flüssiges Wasser. Werte über 100&nbsp;% heißen deshalb: Hier würde Kondensat entstehen.</p>
+  <div class="pick"><label for="fV">Wand<select id="fV"></select></label><label for="fC">Schnitt durch<select id="fC"></select></label>
+    <div class="lab"><span id="lsc">Mauer</span><div class="seg" id="fS" role="group" aria-labelledby="lsc"></div></div></div>
+  <div class="seg" id="fQ" role="group" aria-label="Größe"></div>
+  <div class="field"><div id="fwrap"><canvas id="fc" role="img" aria-label="Schnitt mit Farbverlauf"></canvas><div id="fmark" hidden></div></div><div><div id="fscale"></div><div id="fprobe" aria-live="polite"></div><p id="ftext"></p></div></div>
+  <h3>Ein Jahr im Vergleich</h3>
+  <p id="trtext"></p>
+  <div class="chart" id="tr"></div>
+  <div class="split"><div><h3>Prüfung an der Norm</h3><p id="bentext"></p><div class="seg" id="bq" role="group" aria-label="Größe"></div><div class="chart" id="ben"></div></div>
+  <div><h3>Wo Marmots Gesetz endet</h3><p id="lrtext"></p><div class="seg" id="lq" role="group" aria-label="Flüssiges Wasser"></div><div class="chart" id="lr"></div><p class="small" id="lrnote"></p></div></div>
+</section>
+
+<section class="band" id="offen"><h2>Was diese Rechnung nicht weiß</h2>
+  <div class="split"><div><h3>Zuerst messen</h3><ol class="meas" id="meas"></ol></div>
+  <div><h3>Nicht erfasst</h3><ul id="notcov"></ul></div></div>
+  <h3>Woher die Grenzen kommen</h3>
+  <table class="stack" id="limits"></table>
+</section>
+<footer class="band blue"><p id="foot"></p></footer>
+<div id="tip" hidden></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

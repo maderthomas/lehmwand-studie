@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Moisture: codes compared</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="../fonts/barlow.css"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="report.css"></head><body><style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html" aria-current=page>Berichte</a></nav><div class="doc"><nav aria-label="Reports"><a href="solvers.html">Heat: Abaqus, EdelweissFE/Marmot, own FE</a><a href="hygro_solvers.html" aria-current=page>Moisture: codes compared</a><a href="hygro.html">Moisture: results and hand calculations</a><a href="hygro_data.html">Moisture: material and climate data</a><a href="structure.html">Structure and buildability</a><a href="optimizer.html">Optimiser</a><a href="neu.html">New variants for one worker</a><a href="verify2.html">Checks of the alternatives</a><a href="fadenwand.html">Thread wall</a><a href="sensitivity_params.html">Parameter ranges</a><a href="sensitivity_thermal.html">Sensitivity: heat</a><a href="sensitivity_structure.html">Sensitivity: structure</a></nav><main><p class="small">Working report. Scripts named here (src/…) and raw runs (runs/…) are not part of this site. Codes of the walls: BR brief steel, HY hybrid, ST I-joist, KL cross battens, DP wood-fibre board, F1/F2 thread wall, STL I-joist with clay shingles, N1 to N4 further variants.</p><h1 id="heat-and-moisture-abaqus-edelweissfemarmot-own-codes">Heat and moisture: Abaqus, EdelweissFE/Marmot, own codes</h1>
+<p>Same meshes, same data, several codes. Scripts: <code>src/hygro_cases.py</code> (variants, film layers, own FE), <code>src/hygro_edel.py</code>, <code>src/hygro_abq.py</code>, <code>src/hygro_uel.f</code>, driver <code>src/hygro_codes.py</code>
+(<code>levelv | winter | winter_mu18 | steel | transient | levelr | fields | film3d | mesh3d</code>), figures and tables <code>src/hygro_codes_report.py</code>. Numbers: <code>results/hygro/solvers.json</code>, <code>solvers_transient.json</code>; sections for the web page: <code>fields_&lt;variant&gt;.json</code>.
+Decks and logs are in <code>runs/hygro_codes/</code> (not in git).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>name</th>
+<th>what it is</th>
+<th>independent of Marmot?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Marmot</td>
+<td>EdelweissFE, DC3D8TH, material THERMOHYGRO, unknowns T and rh</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Abaqus two steps</td>
+<td>Abaqus' own <code>*Heat Transfer</code>, then <code>*Mass Diffusion</code> with the vapour pressure as normalised concentration</td>
+<td>yes: other element, other unknown, other solver. Cannot carry latent heat</td>
+</tr>
+<tr>
+<td>Abaqus user element</td>
+<td>both fields in one step, own Fortran element <code>hygro_uel.f</code> in Abaqus</td>
+<td>code and solver yes. The formulation is deliberately the one of Marmot, so equal results are expected; both decks come from the same script</td>
+</tr>
+<tr>
+<td>own FE (phi)</td>
+<td>small Python FE with Marmot's formulation, films without layers</td>
+<td>yes (code), same formulation</td>
+</tr>
+<tr>
+<td><code>hygro.py</code></td>
+<td>solver of the work package OWN: vapour pressure (3D), finite volumes (1D)</td>
+<td>yes, other author</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing here uses the Marmot library inside Abaqus.</p>
+<h2 id="result">Result</h2>
+<ul>
+<li><strong>1D against the hand calculation: all codes right to 1e-6 K and 0.001 Pa.</strong></li>
+<li><strong>3D winter, 14 cases, same nodes: Abaqus and Marmot within 0.8 % rh (RMS 0.02) and 3e-12 K.</strong> The remainder is the choice of unknown at screws and washers.</li>
+<li>Elements <strong>alone</strong> exceed 100 % rh behind the outer plaster in every variant except F2 (0.52 to 1.08 kg/m2 condensate in 90 days). <strong>With 38 cm brick none does</strong> (84 to 85 % rh). 3D adds up to 8 % rh to the 1D value (ST), 1 % rh with brick.</li>
+<li>With clay plaster mu 18.5 F2 condenses too when alone; with brick still nothing condenses (90 to 93 % rh).</li>
+<li><strong>In time the two-step way of Abaqus is not enough</strong>: without latent heat up to 0.5 K and 1 % rh wrong. The user element equals Marmot.</li>
+<li><strong>Marmot has one diffusivity for vapour and liquid</strong>: 2.4 % rh error with weak, 12 % rh with strong liquid transport, always on the wet side here behind the plaster.</li>
+<li><strong>Driving rain, recalculated without <code>hygro.py</code> (section 6): bare clay fails, protected clay passes.</strong> 197 / 196 / 201 days above the rot curve in own FE / Abaqus / <code>hygro.py</code>; the protection must keep off at least 95 to 97 % of the rain.</li>
+</ul>
+<h2 id="conventions">Conventions</h2>
+<ul>
+<li>Winter: -5 °C / 80 % outside, 20 °C / 50 % inside, h 25 / 7.7, beta 1e-7 / 2.5e-8, steady. p_s is Clausius-Clapeyron as in Marmot, through the EN ISO 13788 value at 20 °C.
+  At -5 °C it gives 432 Pa, EN ISO 13788 gives 401 Pa over ice, so level V is a code check. For ratings use <a href="hygro.html">hygro</a>.</li>
+<li><strong>Level V has no condensation limit.</strong> More than 100 % rh means: here condensate would form. The amount in the table is from <code>hygro.py</code> with p_v &lt;= p_s.</li>
+<li>ST has <strong>six laths</strong> and 8 anchors (the strengthened version). U becomes 0.268 alone and 0.228 with brick, instead of 0.267 and 0.227 with five laths. Staples are not modelled.</li>
+<li>HY with ladder frame and head plates (smeared steel). F1 and F2 with 20 dowels, <strong>without the threads</strong> (<code>dowels20.json</code> with threads: F1 0.240 alone, here 0.238; F2 0.199, here 0.197), dowel mu 4 along the grain. F2 leaf core smeared, 18 leaves of s_d 0.05 m.</li>
+<li>Clay plaster mu 8; the last two columns of the winter table use 18.5, the highest cup-test value (<a href="hygro_data.html">hygro_data</a>).</li>
+</ul>
+<h2 id="1-level-v-1d-against-the-hand-calculation">1 Level V, 1D, against the hand calculation</h2>
+<p>Largest error over all nodes; elements up to 10 mm.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>section</th>
+<th>g mg/(m2 h)</th>
+<th>max rh %</th>
+<th>Marmot: dT K / dp Pa</th>
+<th>Abaqus two steps: dT K / dp Pa</th>
+<th>same, K/p_s(T) table: dT K / dp Pa</th>
+<th>Abaqus user element: dT K / dp Pa</th>
+<th>own FE, phi: dT K / dp Pa</th>
+<th>hygro.py: dT K / dp Pa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR alone field</td>
+<td>835</td>
+<td>109.9</td>
+<td>8e-07 / 2e-05</td>
+<td>8e-07 / 9e-06</td>
+<td>8e-07 / 7e-04</td>
+<td>8e-07 / 2e-05</td>
+<td>3e-13 / 2e-05</td>
+<td>7e-12 / 3e-08</td>
+</tr>
+<tr>
+<td>ST alone field</td>
+<td>979</td>
+<td>115.5</td>
+<td>7e-07 / 2e-05</td>
+<td>7e-07 / 1e-05</td>
+<td>7e-07 / 8e-04</td>
+<td>7e-07 / 2e-05</td>
+<td>2e-13 / 1e-05</td>
+<td>7e-11 / 2e-08</td>
+</tr>
+<tr>
+<td>ST brick38 field</td>
+<td>163</td>
+<td>84.6</td>
+<td>6e-07 / 1e-05</td>
+<td>6e-07 / 2e-06</td>
+<td>6e-07 / 3e-04</td>
+<td>6e-07 / 1e-05</td>
+<td>3e-13 / 1e-05</td>
+<td>5e-11 / 1e-08</td>
+</tr>
+<tr>
+<td>ST brick38 timber</td>
+<td>55</td>
+<td>82.4</td>
+<td>1e-06 / 2e-06</td>
+<td>1e-06 / 6e-07</td>
+<td>1e-06 / 5e-04</td>
+<td>1e-06 / 2e-06</td>
+<td>3e-13 / 6e-07</td>
+<td>6e-12 / 2e-08</td>
+</tr>
+<tr>
+<td>DP brick38 field</td>
+<td>156</td>
+<td>84.1</td>
+<td>7e-07 / 1e-05</td>
+<td>7e-07 / 2e-06</td>
+<td>7e-07 / 7e-04</td>
+<td>7e-07 / 1e-05</td>
+<td>3e-13 / 1e-05</td>
+<td>5e-11 / 2e-08</td>
+</tr>
+<tr>
+<td>F2 brick38 field</td>
+<td>135</td>
+<td>83.8</td>
+<td>5e-07 / 1e-05</td>
+<td>5e-07 / 1e-06</td>
+<td>5e-07 / 2e-04</td>
+<td>5e-07 / 1e-05</td>
+<td>3e-13 / 1e-05</td>
+<td>6e-11 / 2e-08</td>
+</tr>
+</tbody>
+</table></div>
+<p><img loading="lazy" alt="1D" src="bilder/hygro_solvers_1d.png" /></p>
+<ul>
+<li>The 7e-7 K and the last digits of p are the film layers (below), not the codes. With real films the own FE has 3e-13 K.</li>
+<li><strong>Uncoupled limit</strong> (chi, Q_D, latent heat off): Marmot gives the piecewise linear rh to 4e-9 and the same temperatures.</li>
+<li>Mesh error of the rh formulation in this 1D wall: 2e-3 Pa with 40 mm elements, 1e-4 Pa with 20 mm.</li>
+</ul>
+<h3 id="the-vapour-film">The vapour film</h3>
+<p>Marmot's <code>moisture film</code> is beta' (phi - phi_air), but the contract asks for beta (p_s(T_s) phi_s - p_air). Three ways, ST alone in 1D:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>way</th>
+<th>largest rh error</th>
+<th>vapour flow into the wall</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>two thin solid layers per side</strong> (used everywhere here, in every code)</td>
+<td>2e-6 % rh</td>
+<td>right to 1e-6</td>
+</tr>
+<tr>
+<td>Marmot film with beta' = beta p_s(T_s), phi_air' = p_air / p_s(T_s), T_s known</td>
+<td>1e-7 % rh</td>
+<td>right to 3e-9</td>
+</tr>
+<tr>
+<td>Marmot film with p_s(T_air) and the rh of the air</td>
+<td><strong>2.4 % rh</strong></td>
+<td><strong>5.9 times too large</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>The layers are 0.01 mm thick: one nearly isothermal layer with the vapour resistance 1/beta, one with the thermal resistance 1/h and almost no vapour resistance. The air state is prescribed behind them. 
+In 3D the Marmot film can only be exact if beta' and phi_air' follow the local surface temperature, node by node. With one value per face, taken from the 1D surface temperature (BR alone, inner surface 17.6 to 19.2 °C),
+the rh is wrong by up to <strong>7.5 % rh</strong> on the outer and 5.5 % rh on the inner face, and the vapour flow into the wall is 2.5 times too large. The layers avoid this.</p>
+<h3 id="latent-heat">Latent heat</h3>
+<ul>
+<li><strong>Steady: no effect.</strong> The vapour flow is constant through the wall, so L_v g adds no source (difference 7e-7 K). The two-step way of Abaqus is therefore exact here, although L_v g is 0.68 W/m2 next to 5.9 W/m2 of conduction (ST alone).</li>
+<li>If the latent part is forgotten in the film but not in the wall, T is wrong by 0.08 K.</li>
+<li>In time it does matter: section 4.</li>
+</ul>
+<h2 id="2-and-3-winter-in-3d-all-variants">2 and 3 Winter in 3D, all variants</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>case</th>
+<th>nodes</th>
+<th>U_3D</th>
+<th>max rh 1D %</th>
+<th>max rh 3D %</th>
+<th>worst timber / fibre: rh %</th>
+<th>at steel / basalt %</th>
+<th>inner surface max %</th>
+<th>condensate 90 d kg/m2 (capped, hygro.py)</th>
+<th>max rh, plaster mu 18.5</th>
+<th>condensate, mu 18.5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR alone</td>
+<td>33462</td>
+<td>0.3013</td>
+<td>109.9</td>
+<td>109.9</td>
+<td>109.2 woodfibre (-4.4 °C, z 18 mm)</td>
+<td>108.1</td>
+<td>58.0</td>
+<td>0.56</td>
+<td>137.7</td>
+<td>1.26</td>
+</tr>
+<tr>
+<td>BR brick38</td>
+<td>50193</td>
+<td>0.2514</td>
+<td>84.3</td>
+<td>84.4</td>
+<td>83.3 woodfibre (-4.5 °C, z 18 mm)</td>
+<td>82.3</td>
+<td>52.7</td>
+<td>0.00</td>
+<td>91.7</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>HY alone</td>
+<td>60190</td>
+<td>0.2467</td>
+<td>115.5</td>
+<td>119.4</td>
+<td>119.4 woodfibre (-4.6 °C, z 18 mm)</td>
+<td>119.4</td>
+<td>53.7</td>
+<td>0.97</td>
+<td>147.1</td>
+<td>1.67</td>
+</tr>
+<tr>
+<td>HY brick38</td>
+<td>90285</td>
+<td>0.2125</td>
+<td>84.5</td>
+<td>85.3</td>
+<td>85.3 woodfibre (-4.7 °C, z 18 mm)</td>
+<td>85.3</td>
+<td>52.1</td>
+<td>0.00</td>
+<td>92.6</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>ST alone</td>
+<td>37206</td>
+<td>0.2683</td>
+<td>115.5</td>
+<td>123.6</td>
+<td>123.6 spruce (-2.3 °C, z 42 mm)</td>
+<td>108.0</td>
+<td>53.5</td>
+<td>0.84</td>
+<td>147.1</td>
+<td>1.46</td>
+</tr>
+<tr>
+<td>ST brick38</td>
+<td>136290</td>
+<td>0.2283</td>
+<td>84.5</td>
+<td>85.5</td>
+<td>84.6 woodfibre (-4.5 °C, z 18 mm)</td>
+<td>69.9</td>
+<td>52.3</td>
+<td>0.00</td>
+<td>93.3</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>KL alone</td>
+<td>32400</td>
+<td>0.2939</td>
+<td>115.5</td>
+<td>116.2</td>
+<td>115.8 woodfibre (-4.4 °C, z 18 mm)</td>
+<td>80.0</td>
+<td>54.9</td>
+<td>0.74</td>
+<td>145.9</td>
+<td>1.38</td>
+</tr>
+<tr>
+<td>KL brick38</td>
+<td>109760</td>
+<td>0.2466</td>
+<td>84.5</td>
+<td>85.4</td>
+<td>84.3 woodfibre (-4.5 °C, z 18 mm)</td>
+<td>62.4</td>
+<td>52.5</td>
+<td>0.00</td>
+<td>93.1</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>DP alone</td>
+<td>29328</td>
+<td>0.2757</td>
+<td>107.9</td>
+<td>107.9</td>
+<td>106.9 wf_board (-4.3 °C, z 18 mm)</td>
+<td>58.3</td>
+<td>57.4</td>
+<td>0.52</td>
+<td>134.8</td>
+<td>1.24</td>
+</tr>
+<tr>
+<td>DP brick38</td>
+<td>77832</td>
+<td>0.2339</td>
+<td>84.1</td>
+<td>84.1</td>
+<td>82.8 wf_board (-4.4 °C, z 18 mm)</td>
+<td>41.5</td>
+<td>52.3</td>
+<td>0.00</td>
+<td>91.3</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>F1 alone</td>
+<td>70525</td>
+<td>0.2382</td>
+<td>115.5</td>
+<td>115.5</td>
+<td>115.1 woodfibre (-4.4 °C, z 18 mm)</td>
+<td>54.1</td>
+<td>54.4</td>
+<td>1.08</td>
+<td>146.2</td>
+<td>1.78</td>
+</tr>
+<tr>
+<td>F1 brick38</td>
+<td>108034</td>
+<td>0.2062</td>
+<td>84.5</td>
+<td>84.6</td>
+<td>84.1 dowel (-4.7 °C, z 15 mm)</td>
+<td>34.5</td>
+<td>52.0</td>
+<td>0.00</td>
+<td>92.0</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>F2 alone</td>
+<td>70525</td>
+<td>0.1972</td>
+<td>95.2</td>
+<td>95.6</td>
+<td>95.6 dowel (-4.7 °C, z 15 mm)</td>
+<td>53.4</td>
+<td>53.6</td>
+<td>0.00</td>
+<td>113.4</td>
+<td>0.38</td>
+</tr>
+<tr>
+<td>F2 brick38</td>
+<td>108034</td>
+<td>0.1748</td>
+<td>83.7</td>
+<td>83.8</td>
+<td>83.7 dowel (-4.7 °C, z 15 mm)</td>
+<td>37.9</td>
+<td>51.7</td>
+<td>0.00</td>
+<td>90.1</td>
+<td>0.00</td>
+</tr>
+</tbody>
+</table></div>
+<p><img loading="lazy" alt="winter" src="bilder/hygro_solvers_winter.png" />
+<img loading="lazy" alt="sections" src="bilder/hygro_solvers_sections.png" /></p>
+<h3 id="differences-between-the-codes-rh-max-rms-over-all-nodes">Differences between the codes, % rh, max / RMS over all nodes</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>case</th>
+<th>Abaqus two steps - Marmot</th>
+<th>Abaqus user element - Marmot</th>
+<th>own FE (phi) - Marmot</th>
+<th>hygro.py - Abaqus two steps</th>
+<th>max dT K, two steps - Marmot</th>
+<th>wall time s: Marmot / two steps / user element / hygro.py</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR alone</td>
+<td>0.069 / 5e-03</td>
+<td>7e-12 / 2e-12</td>
+<td>8e-06 / 2e-06</td>
+<td>7e-06 / 2e-06</td>
+<td>2e-12</td>
+<td>15 / 18 / 15 / 13</td>
+</tr>
+<tr>
+<td>BR brick38</td>
+<td>0.035 / 3e-03</td>
+<td>2e-11 / 1e-11</td>
+<td>4e-06 / 2e-06</td>
+<td>4e-06 / 2e-06</td>
+<td>2e-12</td>
+<td>17 / 19 / 16 / 14</td>
+</tr>
+<tr>
+<td>HY alone</td>
+<td>0.057 / 7e-03</td>
+<td>4e-12 / 1e-12</td>
+<td>4e-06 / 2e-06</td>
+<td>4e-06 / 2e-06</td>
+<td>2e-12</td>
+<td>28 / 25 / 23 / 17</td>
+</tr>
+<tr>
+<td>HY brick38</td>
+<td>0.017 / 2e-03</td>
+<td>2e-11 / 1e-11</td>
+<td>2e-06 / 1e-06</td>
+<td>2e-06 / 1e-06</td>
+<td>1e-12</td>
+<td>58 / 32 / 37 / 29</td>
+</tr>
+<tr>
+<td>ST alone</td>
+<td>0.24 / 0.018</td>
+<td>5e-12 / 1e-12</td>
+<td>3e-06 / 2e-06</td>
+<td>3e-06 / 2e-06</td>
+<td>2e-12</td>
+<td>17 / 20 / 18 / 10</td>
+</tr>
+<tr>
+<td>ST brick38</td>
+<td>0.15 / 4e-03</td>
+<td>2e-11 / 1e-11</td>
+<td>2e-06 / 1e-06</td>
+<td>2e-06 / 1e-06</td>
+<td>1e-12</td>
+<td>126 / 41 / 65 / 55</td>
+</tr>
+<tr>
+<td>KL alone</td>
+<td>0.65 / 0.02</td>
+<td>8e-12 / 2e-12</td>
+<td>4e-06 / 2e-06</td>
+<td>4e-06 / 2e-06</td>
+<td>3e-12</td>
+<td>15 / 21 / 16 / 11</td>
+</tr>
+<tr>
+<td>KL brick38</td>
+<td>0.4 / 6e-03</td>
+<td>2e-11 / 1e-11</td>
+<td>2e-06 / 2e-06</td>
+<td>2e-06 / 2e-06</td>
+<td>1e-12</td>
+<td>95 / 38 / 63 / 33</td>
+</tr>
+<tr>
+<td>DP alone</td>
+<td>0.78 / 0.02</td>
+<td>6e-12 / 2e-12</td>
+<td>4e-06 / 2e-06</td>
+<td>4e-06 / 2e-06</td>
+<td>2e-12</td>
+<td>17 / 20 / 17 / 12</td>
+</tr>
+<tr>
+<td>DP brick38</td>
+<td>0.46 / 7e-03</td>
+<td>2e-11 / 1e-11</td>
+<td>2e-06 / 1e-06</td>
+<td>2e-06 / 1e-06</td>
+<td>1e-12</td>
+<td>48 / 29 / 32 / 31</td>
+</tr>
+<tr>
+<td>F1 alone</td>
+<td>0.015 / 3e-03</td>
+<td>8e-12 / 1e-12</td>
+<td>7e-06 / 1e-06</td>
+<td>7e-06 / 1e-06</td>
+<td>3e-12</td>
+<td>40 / 27 / 30 / 19</td>
+</tr>
+<tr>
+<td>F1 brick38</td>
+<td>5e-03 / 8e-04</td>
+<td>2e-11 / 1e-11</td>
+<td>2e-06 / 1e-06</td>
+<td>2e-06 / 1e-06</td>
+<td>1e-12</td>
+<td>94 / 36 / 52 / 32</td>
+</tr>
+<tr>
+<td>F2 alone</td>
+<td>0.022 / 4e-03</td>
+<td>5e-12 / 1e-12</td>
+<td>4e-06 / 1e-06</td>
+<td>4e-06 / 1e-06</td>
+<td>2e-12</td>
+<td>44 / 29 / 27 / 20</td>
+</tr>
+<tr>
+<td>F2 brick38</td>
+<td>9e-03 / 1e-03</td>
+<td>2e-11 / 9e-12</td>
+<td>2e-06 / 1e-06</td>
+<td>2e-06 / 1e-06</td>
+<td>1e-12</td>
+<td>72 / 36 / 48 / 33</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Nodes inside steel and basalt are left out (rh has no meaning there); nodes on their surface are included.</li>
+<li><strong>Marmot against the two steps of Abaqus</strong> is the only difference that can be seen. It is discretisation: Marmot interpolates T and rh, Abaqus the vapour pressure. The own codes hit each partner with the same choice of unknown to 1e-5 % rh or better.</li>
+<li>Wall times include program start and about 2 to 3 s per run for Abaqus' licence and container, 4 threads, shared machine (own codes 1 thread): rough guide only.</li>
+</ul>
+<p><strong>Mesh</strong> (<code>hygro.py</code>, elements alone): from the coarse over the standard to the fine mesh the highest rh changes by at most 0.9 % rh and from standard to fine by at most 0.25 % rh (HY 118.8 / 119.5 / 119.2, ST 122.9 / 123.6 / 123.8, the others below 0.1),
+U by at most 0.3 % and 0.1 %. The mesh error is therefore larger than the code differences in HY and ST. F1 and F2 were not refined.</p>
+<p><strong>Clay plaster with mu 18.5</strong>: every element alone gets wetter, and <strong>F2 then condenses too</strong> (113 % rh, 0.38 kg/m2 in 90 days). With 38 cm brick all stay below 100 % (90 to 93 % rh), so still no condensate, but above 90 % rh in the steady state.
+ST and HY were computed with all codes, the others with <code>hygro.py</code>.</p>
+<h3 id="how-tight-is-steel-br-alone">How tight is steel? (BR alone)</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>steel</th>
+<th>max rh Marmot %</th>
+<th>max rh Abaqus %</th>
+<th>change to mu 1e6, % rh (Marmot / Abaqus)</th>
+<th>Abaqus - Marmot, % rh</th>
+<th>vapour balance (Marmot / Abaqus)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mu 1e+06</td>
+<td>109.8909</td>
+<td>109.8910</td>
+<td>0 / 0</td>
+<td>0.069</td>
+<td>2e-04 / 1e-12</td>
+</tr>
+<tr>
+<td>mu 1e+04</td>
+<td>109.8915</td>
+<td>109.8916</td>
+<td>0.24 / 0.24</td>
+<td>0.069</td>
+<td>2e-04 / 1e-12</td>
+</tr>
+<tr>
+<td>mu 1e+05</td>
+<td>109.8909</td>
+<td>109.8911</td>
+<td>0.022 / 0.022</td>
+<td>0.069</td>
+<td>2e-04 / 1e-12</td>
+</tr>
+<tr>
+<td>mu 1e+08</td>
+<td>109.8909</td>
+<td>109.8910</td>
+<td>2e-03 / 2e-03</td>
+<td>0.069</td>
+<td>2e-04 / 1e-12</td>
+</tr>
+<tr>
+<td>mu 1e+10</td>
+<td>109.8909</td>
+<td>109.8910</td>
+<td>2e-03 / 2e-03</td>
+<td>0.069</td>
+<td>2e-04 / 1e-12</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nothing breaks up to mu 1e10: the codes still differ by 0.07 % rh and results stop changing above about 1e5 (0.02 % rh). With mu 1e4 the steel would still leak 0.24 % rh. Used here: 1e6.
+The two vapour balances are not comparable: the Marmot one (1.7e-4) is evaluated afterwards from its field with the other interpolation, and contains that discretisation difference.</p>
+<h2 id="4-one-year-in-time-level-v">4 One year in time, level V</h2>
+<p>ST and HY with brick, coarser meshes, linear sorption K = w80 / 0.8, T_e = 12.17 - 10.4 cos(2 pi t / year) °C and 70 % outside, 20 °C / 50 % inside, start 10 °C / 80 % on 1 January.
+Climate values: GeoSphere Austria, Wien Hohe Warte 2015 to 2024, CC BY 4.0, reduced to one cosine. Backward Euler, fixed steps.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>case</th>
+<th>comparison</th>
+<th>max dT K</th>
+<th>max d rh in % rh: whole year / after day 36</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>| ST, dt 24.3 d | user element - Marmot | 7e-12 | 3e-11 / 2e-11 |
+|  | two steps - Marmot | 0.43 | 3.9 / 2.6 |</p>
+<p>| ST, dt 12.2 d | user element - Marmot | 1e-11 | 3e-11 / 2e-11 |
+|  | two steps - Marmot | 0.48 | 4.3 / 2.6 |</p>
+<p>| ST, dt 6.1 d | user element - Marmot | 1e-11 | 5e-10 / 4e-10 |
+|  | two steps - Marmot | 0.52 | 5.1 / 3 |</p>
+<p>| ST, dt 12.2 d | without - with latent heat (user element) | 0.48 | 1 / 0.82 |
+|  | two steps - user element without latent heat | 6.3e-04 | 4.2 / 2.1 |
+| ST | time step error, Marmot 24.3 d (to dt 3 d) | 0.71 | 4.2 / 3.5 |
+| ST | time step error, Marmot 12.2 d (to dt 3 d) | 0.99 | 4.1 / 1.8 |
+| ST | time step error, Marmot 6.1 d (to dt 3 d) | 0.69 | 1.9 / 0.72 |</p>
+<p>| HY, dt 24.3 d | user element - Marmot | 8e-12 | 3e-11 / 1e-11 |
+|  | two steps - Marmot | 0.39 | 0.79 / 0.74 |</p>
+<p>| HY, dt 12.2 d | user element - Marmot | 9e-12 | 3e-11 / 2e-11 |
+|  | two steps - Marmot | 0.45 | 1.2 / 0.8 |</p>
+<p>| HY, dt 6.1 d | user element - Marmot | 1e-11 | 2e-10 / 2e-10 |
+|  | two steps - Marmot | 0.49 | 1.9 / 0.87 |</p>
+<p>| HY, dt 12.2 d | without - with latent heat (user element) | 0.44 | 0.78 / 0.74 |
+|  | two steps - user element without latent heat | 4.9e-03 | 1 / 0.22 |
+| HY | time step error, Marmot 24.3 d (to dt 3 d) | 0.74 | 4.7 / 3.4 |
+| HY | time step error, Marmot 12.2 d (to dt 3 d) | 1.02 | 3.5 / 1.5 |
+| HY | time step error, Marmot 6.1 d (to dt 3 d) | 0.71 | 1.5 / 0.53 |</p>
+<p><img loading="lazy" alt="transient" src="bilder/hygro_solvers_transient.png" /></p>
+<ul>
+<li><strong>User element and Marmot agree at every time step to 1e-11 K and 5e-10 % rh.</strong></li>
+<li><strong>Two steps of Abaqus against Marmot: up to 0.5 K and 5 % rh</strong> (after day 36: 0.35 K and 3 % rh; RMS 0.12 K and 0.3 % rh, ST). In HY, without timber, 0.5 K and 1.9 % rh. Two causes:
+  1. <em>Missing latent heat</em>: 0.48 K and 1.0 % rh at most, 0.11 K and 0.26 % rh RMS (user element with and without it, ST).
+  2. <em>Storage on a coarse mesh</em>: Abaqus' heat and mass diffusion elements put the storage at the nodes (lumped), Marmot distributes it. That is up to 4.2 % rh, all of it in the timber, where moisture moves only a few mm per step.
+     Checked with <code>hygro.py</code>: with lumped storage it follows Abaqus to 0.06 % rh, with distributed storage the user element to 0.1 % rh; the choice of unknown matters only 0.1 % rh.
+     In 1D through the timber it falls from 1.7 % rh (40 mm elements) over 1.3 and 0.63 to 0.18 % rh (5 mm): a mesh error, not a disagreement. <strong>Moisture in timber needs elements of about 5 mm in a transient run (0.2 % rh).</strong></li>
+<li><strong>Time step</strong>: Marmot's error after day 36 goes 3.5, 1.8, 0.7 % rh for 24, 12 and 6 days (ST), first order as expected. The first days after the jump from 80 % are not resolved (up to 5 % rh).
+  For ST the curve of the two-step way stops falling at 3 % rh, because its reference is the user element and the two causes above remain.</li>
+<li>The peak of 99 % rh in January comes from the assumed start (everything at 80 %, 10 °C), not from the climate. By the following December it is 81 % (ST).</li>
+<li>The meshes are coarser than in section 3 and the wall anchors of ST are left out, so these values are for comparing codes and not for ratings.</li>
+</ul>
+<h2 id="5-level-r-with-marmots-laws">5 Level R with Marmot's laws</h2>
+<p>ST between the timber, 38 cm brick, 1D, whole wall at 93 % on 1 January, dt 1 day. BSB isotherm without the capillary range above 95 %; Bazant-Najjar curve fitted to vapour + liquid of <code>hygro_data</code>
+(fit error of the total: at most 2 % for the clays and 11 % for brick with liquid x 0.1; 7 and 26 % with liquid x 1). Constant lambda, no rain.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>liquid</th>
+<th>code</th>
+<th>max dT to Marmot K</th>
+<th>d rh to Marmot, % rh, max / RMS</th>
+<th>last day above 80 % behind the plaster</th>
+<th>water kg/m2, day 1 / 182 / 365</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>liquid x 0.1 (redistribution, no rain)</td>
+<td>Marmot (one diffusivity)</td>
+<td>0</td>
+<td>0 / 0</td>
+<td>89</td>
+<td>10.24 / 4.58 / 2.94</td>
+</tr>
+<tr>
+<td>liquid x 0.1 (redistribution, no rain)</td>
+<td>Abaqus UEL, one diffusivity</td>
+<td>1e-10</td>
+<td>2e-08 / 9e-10</td>
+<td>89</td>
+<td>10.24 / 4.58 / 2.94</td>
+</tr>
+<tr>
+<td>liquid x 0.1 (redistribution, no rain)</td>
+<td>Abaqus UEL, liquid by grad phi only</td>
+<td>0.086</td>
+<td>2.4 / 0.7</td>
+<td>87</td>
+<td>10.23 / 4.55 / 2.93</td>
+</tr>
+<tr>
+<td>liquid x 0.1 (redistribution, no rain)</td>
+<td>hygro.py, same curves, liquid by grad phi only</td>
+<td>0.087</td>
+<td>2.4 / 0.7</td>
+<td>87</td>
+<td>10.22 / 4.55 / 2.93</td>
+</tr>
+<tr>
+<td>liquid x 0.1 (redistribution, no rain)</td>
+<td>hygro.py, full level R (EN p_s, capillary range, lambda(w), water heat)</td>
+<td>0.56</td>
+<td>2.6 / 0.69</td>
+<td>88</td>
+<td>10.23 / 4.57 / 2.93</td>
+</tr>
+<tr>
+<td>liquid x 1 (suction)</td>
+<td>Marmot (one diffusivity)</td>
+<td>0</td>
+<td>0 / 0</td>
+<td>95</td>
+<td>10.23 / 4.38 / 2.92</td>
+</tr>
+<tr>
+<td>liquid x 1 (suction)</td>
+<td>Abaqus UEL, one diffusivity</td>
+<td>8e-11</td>
+<td>1e-08 / 1e-09</td>
+<td>95</td>
+<td>10.23 / 4.38 / 2.92</td>
+</tr>
+<tr>
+<td>liquid x 1 (suction)</td>
+<td>Abaqus UEL, liquid by grad phi only</td>
+<td>0.69</td>
+<td>12 / 2.6</td>
+<td>84</td>
+<td>10.18 / 4.29 / 2.91</td>
+</tr>
+<tr>
+<td>liquid x 1 (suction)</td>
+<td>hygro.py, same curves, liquid by grad phi only</td>
+<td>0.69</td>
+<td>12 / 2.6</td>
+<td>84</td>
+<td>10.17 / 4.29 / 2.91</td>
+</tr>
+<tr>
+<td>liquid x 1 (suction)</td>
+<td>hygro.py, full level R (EN p_s, capillary range, lambda(w), water heat)</td>
+<td>0.74</td>
+<td>12 / 2.5</td>
+<td>86</td>
+<td>10.18 / 4.32 / 2.91</td>
+</tr>
+</tbody>
+</table></div>
+<p><img loading="lazy" alt="level R" src="bilder/hygro_solvers_level_r.png" /></p>
+<ul>
+<li>Marmot has <strong>one diffusivity</strong>, driven by the vapour pressure gradient, with one temperature factor and all of it carrying latent heat. In reality liquid follows grad phi only and carries no latent heat.</li>
+<li>Cost of that, same curves otherwise: <strong>2.4 % rh at most (0.7 RMS)</strong> with weak liquid transport, <strong>12 % rh (2.6 RMS)</strong> with full suction. The wall dries out behind the plaster 2 to 11 days later in Marmot.
+  After one year the difference is below 0.2 % rh. The drying is driven by the start state; a wall with rain was not run here.</li>
+<li>The user element with separate liquid transport and <code>hygro.py</code> give the same error, so it is the law and not the code.</li>
+<li><code>hygro.py</code> with everything on differs from Marmot by about the same amount: p_s, capillary range, lambda(w) and the heat of the water matter less here than the single diffusivity.</li>
+<li><strong>Use Marmot for vapour-dominated states below about 90 % rh. For wet walls and rain use <code>hygro.py</code>.</strong></li>
+</ul>
+<h2 id="6-second-opinion-on-the-driving-rain">6 Second opinion on the driving rain</h2>
+<p>Question: does "bare clay fails, protected clay passes" hold if <code>src/hygro.py</code> is not used at all? Case: ST between the timber, 38 cm brick, Vienna 2019, west, normal indoor load, start 1 October at 80 % rh, 3 years, last year evaluated.</p>
+<p><strong>Verdict: yes.</strong> Bare clay fails by a wide margin under every assumption tried. Protected clay passes, but only while less than about 3 to 5 % of the rain gets through. With mu 18.5 behind a cladding the element must also be mounted dry (reed, below).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>code</th>
+<th>file</th>
+<th>how it differs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>own FE</td>
+<td><code>src/rain_fe.py</code>, <code>rain_fe.c</code></td>
+<td>finite elements, p_s at Gauss points, liquid by integration over w, rain as a contact condition (all rain enters, or the surface is saturated)</td>
+</tr>
+<tr>
+<td>Abaqus</td>
+<td><code>src/rain_uel.f</code>, <code>src/rain_check.py abaqus</code></td>
+<td>new user element, other unknown, other vapour form, rain fades out smoothly at saturation. <strong>All 3 years with hourly climate</strong>, 8 to 20 minutes per run</td>
+</tr>
+<tr>
+<td><code>hygro.py</code></td>
+<td>not imported, only its results <code>annual.json</code></td>
+<td>finite volumes</td>
+</tr>
+</tbody>
+</table></div>
+<p>Climate on the wall (rain, sun, indoor air), mould index and rot curve are programmed again too. Both new codes are by the same author. <strong>Shared: the material values, the raw weather data and the equations.</strong> An error there would not show up here.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>own FE / Abaqus / hygro.py</th>
+<th>rain taken up kg/(m2 a)</th>
+<th>water in the coarse plaster, mean kg/m3</th>
+<th>water in the insulation, mean kg/m3</th>
+<th>days above rot curve, insulation</th>
+<th>mould index insulation</th>
+<th>mould index reed</th>
+<th>wet frosts</th>
+<th>U with moisture</th>
+<th>rh behind the reed, daily, RMS difference of own FE to hygro.py / Abaqus, % rh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mu 8, rain 0</td>
+<td>0 / 0 / 0</td>
+<td>19.1 / 19.1 / 19.1</td>
+<td>3.97 / 3.97 / 3.97</td>
+<td>0 / 0 / 0</td>
+<td>0.08 / 0.08 / 0.08</td>
+<td>0.17 / 0.17 / 0.17</td>
+<td>0 / 0 / 0</td>
+<td>0.1882 / 0.1882 / 0.1880</td>
+<td>0.03 / 0.00</td>
+</tr>
+<tr>
+<td>mu 8, rain 1</td>
+<td>127 / 127 / 132</td>
+<td>59.4 / 59.2 / 60.8</td>
+<td>8.38 / 8.31 / 9.00</td>
+<td>197 / 196 / 201</td>
+<td>5.21 / 5.20 / 5.22</td>
+<td>5.99 / 5.99 / 6.00</td>
+<td>14 / 14 / 14</td>
+<td>0.2004 / 0.2003 / 0.2009</td>
+<td>1.45 / 0.45</td>
+</tr>
+<tr>
+<td>mu 18.5, rain 0</td>
+<td>0 / 0 / 0</td>
+<td>19.2 / 19.2 / 19.2</td>
+<td>4.09 / 4.09 / 4.09</td>
+<td>0 / 0 / 0</td>
+<td>0.57 / 0.57 / 0.57</td>
+<td>1.61 / 1.61 / 1.60</td>
+<td>0 / 0 / 0</td>
+<td>0.1896 / 0.1896 / 0.1895</td>
+<td>0.03 / 0.00</td>
+</tr>
+<tr>
+<td>mu 18.5, rain 1</td>
+<td>125 / 125 / 130</td>
+<td>69.2 / 68.9 / 70.6</td>
+<td>11.16 / 11.00 / 12.07</td>
+<td>258 / 256 / 264</td>
+<td>5.25 / 5.25 / 5.26</td>
+<td>5.99 / 5.99 / 6.00</td>
+<td>16 / 16 / 15</td>
+<td>0.2092 / 0.2089 / 0.2111</td>
+<td>1.93 / 0.47</td>
+</tr>
+</tbody>
+</table></div>
+<p><img loading="lazy" alt="rain" src="bilder/hygro_rain_check.png" /></p>
+<h3 id="do-the-assumptions-carry-the-result">Do the assumptions carry the result?</h3>
+<p>Days per year above the rot curve in the insulation / highest mould index of insulation and reed. Own FE.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>bare clay, mu 8</th>
+<th>bare clay, mu 18.5</th>
+<th>no rain, mu 8</th>
+<th>no rain, mu 18.5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>base</td>
+<td>197, 5.2 / 6.0</td>
+<td>258, 5.2 / 6.0</td>
+<td>0, 0.1 / 0.2</td>
+<td>0, 0.6 / 1.6</td>
+</tr>
+<tr>
+<td>only vapour crosses plaster/reed</td>
+<td>172, 4.9 / 6.0</td>
+<td>239, 5.1 / 6.0</td>
+<td>0, 0.1 / 0.2</td>
+<td>0, 0.6 / 1.6</td>
+</tr>
+<tr>
+<td>only vapour crosses plaster/reed and reed/fibre</td>
+<td>172, 4.9 / 6.0</td>
+<td>240, 5.1 / 6.0</td>
+<td>0, 0.1 / 0.2</td>
+<td>0, 0.6 / 1.6</td>
+</tr>
+<tr>
+<td>vapour film x 0.5</td>
+<td>214, 5.2 / 6.0</td>
+<td>272, 5.3 / 6.0</td>
+<td>0, 0.1 / 0.2</td>
+<td>0, 0.6 / 1.6</td>
+</tr>
+<tr>
+<td>vapour film x 2</td>
+<td>184, 5.2 / 6.0</td>
+<td>252, 5.2 / 6.0</td>
+<td>0, 0.1 / 0.2</td>
+<td>0, 0.6 / 1.6</td>
+</tr>
+<tr>
+<td>no sun</td>
+<td>237, 5.2 / 6.0</td>
+<td>310, 5.3 / 6.0</td>
+<td>0, 0.4 / 0.9</td>
+<td>0, 1.3 / 4.4</td>
+</tr>
+<tr>
+<td>time step 30 min</td>
+<td>195, 5.2 / 6.0</td>
+<td>256, 5.2 / 6.0</td>
+<td>0, 0.1 / 0.2</td>
+<td>0, 0.6 / 1.6</td>
+</tr>
+<tr>
+<td>time step 10 min</td>
+<td>190, 5.2 / 6.0</td>
+<td>253, 5.2 / 6.0</td>
+<td>0, 0.1 / 0.2</td>
+<td>0, 0.6 / 1.6</td>
+</tr>
+<tr>
+<td>mesh halved</td>
+<td>197, 5.2 / 6.0</td>
+<td>258, 5.2 / 6.0</td>
+<td>0, 0.1 / 0.2</td>
+<td>0, 0.6 / 1.6</td>
+</tr>
+<tr>
+<td>mesh doubled</td>
+<td>197, 5.2 / 6.0</td>
+<td>258, 5.2 / 6.0</td>
+<td>0, 0.1 / 0.2</td>
+<td>0, 0.6 / 1.6</td>
+</tr>
+<tr>
+<td>drying at full liquid transport</td>
+<td>130, 4.0 / 6.0</td>
+<td>196, 5.1 / 6.0</td>
+<td>0, 0.1 / 0.2</td>
+<td>0, 0.4 / 0.9</td>
+</tr>
+<tr>
+<td>all favourable: vapour contact, film x 2, full liquid transport</td>
+<td>102, 1.3 / 5.9</td>
+<td>150, 3.7 / 5.9</td>
+<td>0, 0.1 / 0.2</td>
+<td>0, 0.4 / 0.9</td>
+</tr>
+<tr>
+<td>all unfavourable: no sun, film x 0.5</td>
+<td>255, 5.3 / 6.0</td>
+<td>326, 5.3 / 6.0</td>
+<td>0, 0.4 / 1.0</td>
+<td>0, 1.3 / 4.4</td>
+</tr>
+<tr>
+<td>start at 60 % rh</td>
+<td>197, 5.2 / 6.0</td>
+<td>258, 5.2 / 6.0</td>
+<td>0, 0.0 / 0.0</td>
+<td>0, 0.0 / 0.0</td>
+</tr>
+<tr>
+<td>no sun, start at 60 % rh</td>
+<td>237, 5.2 / 6.0</td>
+<td>310, 5.3 / 6.0</td>
+<td>0, 0.0 / 0.1</td>
+<td>0, 0.1 / 0.1</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Capillary contact is not decisive.</strong> Without any liquid crossing from plaster to reed and fibre, bare clay still gives 172 and 240 days: the wet plaster keeps the air behind it above 99 % rh, vapour alone is enough. Abaqus confirms it (170 days, mu 8).</li>
+<li>The strongest assumption is the drying: with full liquid transport also in dry hours (instead of 10 %) it is 130 and 196 days. All favourable assumptions together still give 102 and 150 days.</li>
+<li>Time step: 197, 195, 190 days for 60, 30 and 10 minutes (mu 8). Halving the mesh changes nothing.</li>
+<li>Frost: 6 to 22 wet freezings a year with rain, none without.</li>
+</ul>
+<h3 id="margin">Margin</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>rain that reaches the clay</th>
+<th>0</th>
+<th>3 %</th>
+<th>5 %</th>
+<th>10 %</th>
+<th>20 %</th>
+<th>30 %</th>
+<th>50 %</th>
+<th>100 %</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mu 8: days above rot curve (smallest distance, % rh)</td>
+<td>0 (+9)</td>
+<td>0 (+9)</td>
+<td>0 (+3)</td>
+<td>13 (-5)</td>
+<td>38 (-7)</td>
+<td>62 (-10)</td>
+<td>118 (-11)</td>
+<td>197 (-12)</td>
+</tr>
+<tr>
+<td>mu 18.5: days above rot curve (smallest distance, % rh)</td>
+<td>0 (+8)</td>
+<td>0 (+6)</td>
+<td>2 (-1)</td>
+<td>31 (-5)</td>
+<td>57 (-9)</td>
+<td>100 (-11)</td>
+<td>192 (-12)</td>
+<td>258 (-13)</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Bare clay takes up 125 to 127 kg/m2 a year, 73 % of the 174 that adhere to the wall. The rot curve needs less than about 9 kg/m2 (mu 8) or 5 kg/m2 (mu 18.5).</li>
+<li>So halving the rain by an eave does not help, and <strong>a protection has to keep off at least 95 % (mu 8) or 97 % (mu 18.5)</strong>. One leaking joint can use this up.</li>
+<li>Without rain the distance to the rot curve is 8 to 9 % rh with sun, 4 to 6 % rh without sun (behind a cladding) or with full liquid transport.</li>
+</ul>
+<h3 id="one-restriction-for-the-protected-wall">One restriction for the protected wall</h3>
+<p>Without sun, as behind a ventilated cladding, with mu 18.5 and a start at 80 % rh, the mould index of the <strong>reed</strong> reaches 4.4 in the first winter (limit 3, class "very sensitive" assumed); the insulation stays at 1.3. Abaqus gives 4.37 and <code>hygro.py</code> 4.36.
+With a start at 60 % rh it is 0.15. With mu 8 it stays at 0.9 even with the damp start. So "protected clay passes" needs the condition <strong>mounted dry</strong>, as long as mu is not known.</p>
+<h3 id="limits">Limits</h3>
+<ul>
+<li>One orientation and one year, clay not washed out, no cracks, no water running into joints: all of these make bare clay worse.</li>
+<li>The rain on the wall (free field x 0.5 x 0.7) is an estimate. With a quarter instead of half of the free-field rain bare clay still fails (118 days).</li>
+<li>With rain <code>hygro.py</code> is slightly wetter: 3 to 4 % more rain taken up, 7 to 8 % more water in the insulation, 4 to 6 more days. Its plaster reaches 280 kg/m3, above the saturation value of 250, because the surface may pass 100 % rh a little; here it stops at 250. That is the probable cause, not tested. Single days differ by up to 13 % rh while a wetting front passes.</li>
+</ul>
+<h2 id="traps">Traps</h2>
+<ul>
+<li>EdelweissFE applies <code>f(t)</code> of a <code>dirichlet</code> as differences: a value f(0) that is not 0 never reaches the model. The deck adds it to the first increment.</li>
+<li>EdelweissFE: <code>minimumIterations=1</code>, else a slow increment can be accepted without solving (see <a href="solvers.html">solvers</a>).</li>
+<li>EdelweissFE: the residual of the moisture equation cannot fall below its rounding floor (1 to 2e-17 kg/s in HY, from the stiff film layers). With a tolerance of 1e-17 the HY year stopped at increment zero, although the corrections were 3e-16. HY therefore runs with 1e-16, ST with 1e-17.</li>
+<li>Abaqus: a transient <code>*Heat Transfer</code> step made only of user elements stops with "specific heat must be defined"; one separate dummy element solves it. Residual tolerance has to be opened to 1e-5 because of the stiff film layers; the corrections are below 1e-13 K.</li>
+<li>Abaqus: the solubility table K/p_s(T) is linear between its points; 0.1 K spacing costs up to 8e-4 Pa.</li>
+</ul>
+<h2 id="open-points">Open points</h2>
+<ul>
+<li>Two-step Abaqus in time against <code>hygro.py</code> in the same form (vapour pressure, lumped storage): equal to 1e-6 while the temperature is constant, but 0.1 % rh apart in 1D and 0.06 % rh in 3D when it changes. Finer tables do not change it. <strong>Not explained</strong>, small.</li>
+<li>Agreement shows that the equations are solved correctly, not that the material values are right. No contact resistances, no air leaks, no rain, adiabatic element edges.</li>
+<li>The time-step reference is the user element at dt 3 days, itself not converged: true errors are somewhat larger than listed.</li>
+</ul></main></div></body></html>

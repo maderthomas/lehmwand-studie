@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Thread wall</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="../fonts/barlow.css"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="report.css"></head><body><style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html" aria-current=page>Berichte</a></nav><div class="doc"><nav aria-label="Reports"><a href="solvers.html">Heat: Abaqus, EdelweissFE/Marmot, own FE</a><a href="hygro_solvers.html">Moisture: codes compared</a><a href="hygro.html">Moisture: results and hand calculations</a><a href="hygro_data.html">Moisture: material and climate data</a><a href="structure.html">Structure and buildability</a><a href="optimizer.html">Optimiser</a><a href="neu.html">New variants for one worker</a><a href="verify2.html">Checks of the alternatives</a><a href="fadenwand.html" aria-current=page>Thread wall</a><a href="sensitivity_params.html">Parameter ranges</a><a href="sensitivity_thermal.html">Sensitivity: heat</a><a href="sensitivity_structure.html">Sensitivity: structure</a></nav><main><p class="small">Working report. Scripts named here (src/…) and raw runs (runs/…) are not part of this site. Codes of the walls: BR brief steel, HY hybrid, ST I-joist, KL cross battens, DP wood-fibre board, F1/F2 thread wall, STL I-joist with clay shingles, N1 to N4 further variants.</p><h1 id="fadenwand-alternative-concept-concept-study-not-a-verified-design">Fadenwand: alternative concept (concept study, not a verified design)</h1>
+<p>One wound basalt thread (3 mm², 125 m, an Euler trail, so really one piece) carries the clay shell from four hubs on the short M12 studs; 20 spruce dowels d 16 with 40 mm discs
+take wind pressure. K1 = loose wood fibre with the brief's values; K2 = 18 closed air layers between low-e paper leaves on straw spacers.
+Scripts: <code>src/faden.py heat|abaqus|broken|read</code>, <code>src/faden_export.py</code>; data <code>results/faden/</code>; page <code>web_faden/</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>mass</th>
+<th>U alone</th>
+<th>U with 38 cm brick</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>K1</td>
+<td>51.4 kg</td>
+<td>0.240</td>
+<td>0.207</td>
+</tr>
+<tr>
+<td>K2, new foil (eps 0.05), 18th foiled cover sheet</td>
+<td>46.3 kg</td>
+<td>0.199</td>
+<td>0.176</td>
+</tr>
+<tr>
+<td>K2, without the cover sheet</td>
+<td>46.3 kg</td>
+<td>0.204</td>
+<td>0.180</td>
+</tr>
+<tr>
+<td>K2, aged foil (eps 0.2)</td>
+<td>46.3 kg</td>
+<td>0.235</td>
+<td>0.203</td>
+</tr>
+</tbody>
+</table></div>
+<p>Table: 20 dowels (<code>src/faden20.py</code>, <code>results/faden/dowels20.json</code>), all best-case values. With realistic scatter (<code>results/sens/thermal.json</code>, 12 dowels, 5 to 95 %):
+K1 with 38 cm brick 0.220 to 0.259 (median 0.239), K2 0.186 to 0.271 (0.221), K2 alone 0.204 to 0.306. U &lt;= 0.20 with brick: under 1 % and 19 % of the cases.</p>
+<p>All fasteners together add 0.004 W/m²K. Mesh check with the first 12 dowels (60k / 136k nodes): 0.19772 / 0.19771.
+Abaqus 2026 (S4 shell, tension-only threads, compression-only dowels, rigid hubs): characteristic suction 39 N per thread, plaster 0.17 MPa (0.19 on the finer mesh),
+0.37 mm outwards. 18 most loaded threads cut, factored suction: 0.57 MPa. <strong>Factored pressure with 20 dowels: 0.50 (even load) to 0.71 MPa (stiff disc), at the limit 0.7.</strong> First layout, 12 dowels without discs: 0.97.</p>
+<p>Not calculated: moisture (leaves must be micro-perforated), fire, hub plate and wall anchor, inner clay layer, transport, creep, wedge friction, the measured conductivity of K2.
+K2 replaces the brief's insulation material; all thickness limits are kept. K1 stays within the materials of the brief except for the lighter fill (800 kg/m³).</p>
+<h2 id="made-by-hand-page-web_faden-data-from-srcfaden_exportpy">Made by hand (page <code>web_faden/</code>, data from <code>src/faden_export.py</code>)</h2>
+<p>Building instructions are proposals; nothing has been built. Thread route: 182 segments, start hub C, end hub D; trial piece 40 x 40 cm with its own four hubs, 9 hooks, 38 segments, 10.9 m.</p>
+<ul>
+<li>Jig: 1 N of thread tension pulls each hub with 37.5 N towards the middle and 13.4 N towards the board, so the hubs need a closed frame. Posts under the hubs are impossible: hooks 1, 9, 37, 45 sit there.</li>
+<li>Release (Abaqus, elastic, 25 N, <code>verify2</code>): 62 % of the normal tension stays with rigid hubs, 17 % with laths in the core, 5 % with inner boards, 2 % with the clay alone.</li>
+<li>Random slack up to 0.3 mm: plaster 0.64 MPa at characteristic suction (worst of four samples); up to 1 mm: 0.93 MPa. Tolerance about 0.3 mm. Plaster shrinkage of 0.5 mm/m: 1.23 MPa.</li>
+<li><strong>The first 12 dowels collided</strong> with 4 to 5 threads each. The 20 new places (<code>verify2</code>, set L20) clear the threads by about 2 mm. This assumes threads that run to the hub centre; on the rim of the 80 mm hub they shift by up to 40 mm, so the places must be checked on a wound piece.</li>
+<li>Never carry it with the plaster on top (3.5 MPa); plaster hanging below 0.29 MPa (inner frame of boards, a proposal that leaves only 20 mm of clay under 46 % of the area).</li>
+<li>23 loops per hub need a deep groove; the calculated hub is a 3 mm disc with the threads at its centre.</li>
+<li>17 one-sided foil leaves give 17 low-e gaps; without foil on a cover U alone is about 0.203 instead of 0.198.</li>
+<li>K2: every segment crosses all 17 leaves, about 3100 holes. No practical way to do this airtight has been shown.</li>
+</ul></main></div></body></html>

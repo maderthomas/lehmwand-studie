@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>New variants for one worker</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="../fonts/barlow.css"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="report.css"></head><body><style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html" aria-current=page>Berichte</a></nav><div class="doc"><nav aria-label="Reports"><a href="solvers.html">Heat: Abaqus, EdelweissFE/Marmot, own FE</a><a href="hygro_solvers.html">Moisture: codes compared</a><a href="hygro.html">Moisture: results and hand calculations</a><a href="hygro_data.html">Moisture: material and climate data</a><a href="structure.html">Structure and buildability</a><a href="optimizer.html">Optimiser</a><a href="neu.html" aria-current=page>New variants for one worker</a><a href="verify2.html">Checks of the alternatives</a><a href="fadenwand.html">Thread wall</a><a href="sensitivity_params.html">Parameter ranges</a><a href="sensitivity_thermal.html">Sensitivity: heat</a><a href="sensitivity_structure.html">Sensitivity: structure</a></nav><main><p class="small">Working report. Scripts named here (src/…) and raw runs (runs/…) are not part of this site. Codes of the walls: BR brief steel, HY hybrid, ST I-joist, KL cross battens, DP wood-fibre board, F1/F2 thread wall, STL I-joist with clay shingles, N1 to N4 further variants.</p><h1 id="new-wall-variants-n1-to-n4-and-stl-for-one-worker">New wall variants N1 to N4 and STL for one worker</h1>
+<p>Code: <code>src/neu.py</code> (concepts, geometry, heat, mass, Glaser), <code>neu_struct.py</code> (statics), <code>neu_hygro.py</code> (moisture), <code>neu_sens.py</code> (uncertainty), <code>neu_check.py</code> (Abaqus, EdelweissFE), <code>neu_geo.py</code> (3D parts, sequence, one-worker check).
+Results: <code>results/neu/results.json</code>, <code>hygro.json</code>, <code>sens.json</code>, <code>geometry.json</code>. Nothing was built or tested. Spruce counts 680 kg/m3 as in the other variants.</p>
+<h2 id="verdict">Verdict</h2>
+<ul>
+<li><strong>The heaviest part drops from 44 kg (ST) to 12 to 19 kg.</strong> The new variants never carry clay and timber in one lift.</li>
+<li><strong>Build STL first, then N2L</strong> (section STL against N2L). Both have the ventilated clay shingles, which are the open question. STL carries them with ordinary timber joints; N2L is 0.012 / 0.008 better in U, 3.3 kg lighter in the core and 4 kg lighter in total, but hangs on crossed screws and soft pads that nobody has tested.</li>
+<li><strong>The ventilated shingles are what protects the core</strong>: mould index 0.4 to 0.6 with 100 air changes per hour in the gap, against 3.8 to 6 behind clay without a gap (ST, N1, N2, N4). It needs an open gap and a tight membrane (section Rain leaks).</li>
+<li>U of N2L is that of ST (0.268 / 0.228), STL is worse (0.280 / 0.237), in every draw of the uncertainty sample. HY, F1 and F2 insulate better.</li>
+<li><strong>N3L (the same with 40 mm aerogel) wins on U</strong>: 0.206 alone, 0.182 with brick (realistic 0.220 / 0.201). F2 with air leaves is close without aerogel (0.198 / 0.175 nominal, 0.245 / 0.221 realistic). Aerogel is not a natural material, needs a dust mask, and I did not research its price.</li>
+<li>N1 and N2 are 0.010 better than ST in U alone and 0.007 with brick, and in 98 to 100 % of the uncertainty draws (the materials are shared). But they get as wet as ST in rain.</li>
+<li>N4 (straw, half size) is 0.006 worse than ST in U and the wettest of all. Its advantage: it arrives plastered and needs only four steps on site.</li>
+<li>ST itself becomes a one-worker element when the dry core (15.7 kg) is hung first (see below). STL is that form with the shingles.</li>
+</ul>
+<h2 id="kit">Kit</h2>
+<p>Three vertical laths 40 x 24 outside, wood-fibre pads 60 x 150, screws d 6, stepped hanging strips of two 17.5 mm plywood strips inside (one half on the element, one on the wall, 20 mm overlap, vertical contact faces), 35 mm dry quilted light-clay mats on the wall between the strips with the heating pipes in the seams. Three rows of strips and 9 anchors per element (N4: two rows and 4 anchors per half module).
+One row has crossed screw pairs that carry the dead load. A first version with screws inclined in one direction only failed: the pads were at 1.2 to 1.3 of their strength and the skin would have sagged 6 to 10 mm.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>build-up from outside, mm</th>
+<th>mass kg</th>
+<th>heaviest part kg</th>
+<th>U alone</th>
+<th>U brick 25</th>
+<th>U brick 38</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N1 Plattenwand</td>
+<td>plaster 15 on site, wood-fibre render board 60, wood fibre 90, clay mat 35</td>
+<td>52.3</td>
+<td>core 15.3</td>
+<td>0.257</td>
+<td>0.232</td>
+<td>0.220</td>
+</tr>
+<tr>
+<td>N2 Schindelwand</td>
+<td>clay panels 15, membrane, wood fibre 150, clay mat 35</td>
+<td>50.1</td>
+<td>core 12.5</td>
+<td>0.257</td>
+<td>0.232</td>
+<td>0.220</td>
+</tr>
+<tr>
+<td><strong>N2L ventilated</strong></td>
+<td>clay panels 15, gap 10, membrane, wood fibre 140, clay mat 35</td>
+<td>49.5</td>
+<td>core 12.0</td>
+<td>0.268</td>
+<td>0.241</td>
+<td>0.228</td>
+</tr>
+<tr>
+<td><strong>STL</strong></td>
+<td>clay panels 15, gap 10, membrane, laths and I-joists with wood fibre 140, clay mat 35</td>
+<td>53.5</td>
+<td>core 15.3</td>
+<td>0.280</td>
+<td>0.250</td>
+<td>0.237</td>
+</tr>
+<tr>
+<td>N3 Aerogelwand</td>
+<td>as N2, wood fibre 110, aerogel 40</td>
+<td>52.7</td>
+<td>core 15.1</td>
+<td>0.200</td>
+<td>0.184</td>
+<td>0.177</td>
+</tr>
+<tr>
+<td>N3L ventilated</td>
+<td>as N2L, wood fibre 100, aerogel 40</td>
+<td>52.2</td>
+<td>core 14.6</td>
+<td>0.206</td>
+<td>0.190</td>
+<td>0.182</td>
+</tr>
+<tr>
+<td>N4 Strohmodul</td>
+<td>plaster 15, reed 3, straw 147, clay mat 35; 2 modules 600 x 625</td>
+<td>53.1</td>
+<td>module 18.9</td>
+<td>0.273</td>
+<td>0.244</td>
+<td>0.232</td>
+</tr>
+<tr>
+<td>ST (published, five laths in the mesh)</td>
+<td></td>
+<td>55.4</td>
+<td>43.8</td>
+<td>0.267</td>
+<td>0.239</td>
+<td>0.227</td>
+</tr>
+</tbody>
+</table></div>
+<p>N3 with 20 mm aerogel (N3a): 0.224 alone, 0.196 with 38 cm brick, 51.4 kg. N3 alone is 0.1998, so it is at 0.20 and not safely below.
+N2 loses 0.023 against its layers alone: steel 0.015, spruce 0.005, pads 0.003. A 3x finer mesh changes U by at most 0.0001; layers only give the hand value to 1e-6.</p>
+<p>Abaqus and EdelweissFE on the same meshes, 14 cases (each variant alone and with 38 cm brick):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Abaqus</th>
+<th>EdelweissFE</th>
+<th>own FE</th>
+<th>layers only by hand</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N1</td>
+<td>0.25713</td>
+<td>0.25712</td>
+<td>0.25712</td>
+<td>0.24448</td>
+</tr>
+<tr>
+<td>N1+brick38</td>
+<td>0.22050</td>
+<td>0.22050</td>
+<td>0.22050</td>
+<td>0.21073</td>
+</tr>
+<tr>
+<td>N2L</td>
+<td>0.26795</td>
+<td>0.26793</td>
+<td>0.26793</td>
+<td>0.24485</td>
+</tr>
+<tr>
+<td>N2L+brick38</td>
+<td>0.22844</td>
+<td>0.22844</td>
+<td>0.22844</td>
+<td>0.21100</td>
+</tr>
+<tr>
+<td>N2</td>
+<td>0.25701</td>
+<td>0.25700</td>
+<td>0.25700</td>
+<td>0.23398</td>
+</tr>
+<tr>
+<td>N2+brick38</td>
+<td>0.22045</td>
+<td>0.22045</td>
+<td>0.22045</td>
+<td>0.20288</td>
+</tr>
+<tr>
+<td>N3</td>
+<td>0.19985</td>
+<td>0.19984</td>
+<td>0.19984</td>
+<td>0.17940</td>
+</tr>
+<tr>
+<td>N3+brick38</td>
+<td>0.17708</td>
+<td>0.17708</td>
+<td>0.17708</td>
+<td>0.16053</td>
+</tr>
+<tr>
+<td>N3L</td>
+<td>0.20626</td>
+<td>0.20625</td>
+<td>0.20625</td>
+<td>0.18572</td>
+</tr>
+<tr>
+<td>N3L+brick38</td>
+<td>0.18209</td>
+<td>0.18209</td>
+<td>0.18209</td>
+<td>0.16557</td>
+</tr>
+<tr>
+<td>N4</td>
+<td>0.27257</td>
+<td>0.27255</td>
+<td>0.27255</td>
+<td>0.24706</td>
+</tr>
+<tr>
+<td>N4+brick38</td>
+<td>0.23167</td>
+<td>0.23167</td>
+<td>0.23167</td>
+<td>0.21264</td>
+</tr>
+<tr>
+<td>STL</td>
+<td>0.27983</td>
+<td>0.27982</td>
+<td>0.27982</td>
+<td>0.24485</td>
+</tr>
+<tr>
+<td>STL+brick38</td>
+<td>0.23664</td>
+<td>0.23664</td>
+<td>0.23664</td>
+<td>0.21100</td>
+</tr>
+</tbody>
+</table></div>
+<p>Largest difference in U 2e-05 W/m2K, in temperature 0.06 K between Abaqus and EdelweissFE (at the screws) and 1e-09 K between EdelweissFE and the own code.</p>
+<h2 id="uncertainty">Uncertainty</h2>
+<p>Same sample as <code>results/sens/thermal.json</code> (32768 draws; insulation thickness, moisture, gaps, joints and material scatter). Median with 5 to 95 % range.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>U alone</th>
+<th>U masonry</th>
+<th>mass kg</th>
+<th>P(U masonry &lt;= 0.20)</th>
+<th>P better than ST alone / masonry</th>
+<th>P lighter than ST</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N1</td>
+<td>0.272 (0.254 to 0.292)</td>
+<td>0.243 (0.226 to 0.262)</td>
+<td>53.1 (47.2 to 59.8)</td>
+<td>0.00</td>
+<td>0.99 / 0.98</td>
+<td>0.91</td>
+</tr>
+<tr>
+<td>N2</td>
+<td>0.273 (0.255 to 0.293)</td>
+<td>0.244 (0.227 to 0.263)</td>
+<td>50.1 (44.4 to 56.6)</td>
+<td>0.00</td>
+<td>1.00 / 1.00</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>N2L</td>
+<td>0.284 (0.265 to 0.304)</td>
+<td>0.253 (0.235 to 0.272)</td>
+<td>49.6 (43.9 to 56.1)</td>
+<td>0.00</td>
+<td>0.83 / 0.78</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>N3</td>
+<td>0.213 (0.197 to 0.231)</td>
+<td>0.195 (0.180 to 0.212)</td>
+<td>52.8 (47.1 to 59.4)</td>
+<td>0.67</td>
+<td>1.00 / 1.00</td>
+<td>0.98</td>
+</tr>
+<tr>
+<td>N3L</td>
+<td>0.220 (0.202 to 0.238)</td>
+<td>0.201 (0.185 to 0.218)</td>
+<td>52.3 (46.6 to 58.9)</td>
+<td>0.47</td>
+<td>1.00 / 1.00</td>
+<td>0.99</td>
+</tr>
+<tr>
+<td>N3a</td>
+<td>0.239 (0.223 to 0.256)</td>
+<td>0.217 (0.201 to 0.233)</td>
+<td>51.5 (45.8 to 58.0)</td>
+<td>0.03</td>
+<td>1.00 / 1.00</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>N4</td>
+<td>0.299 (0.273 to 0.338)</td>
+<td>0.265 (0.241 to 0.298)</td>
+<td>53.5 (48.1 to 59.7)</td>
+<td>0.00</td>
+<td>0.27 / 0.25</td>
+<td>0.84</td>
+</tr>
+<tr>
+<td>STL</td>
+<td>0.298 (0.279 to 0.320)</td>
+<td>0.264 (0.244 to 0.284)</td>
+<td>52.6 (46.7 to 59.5)</td>
+<td>0.00</td>
+<td>0.00 / 0.00</td>
+<td>1.00</td>
+</tr>
+<tr>
+<td>ST</td>
+<td>0.287 (0.268 to 0.308)</td>
+<td>0.255 (0.236 to 0.275)</td>
+<td>55.0 (48.4 to 62.5)</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="screening">Screening</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>concept</th>
+<th>idea</th>
+<th>U1D alone / brick 38</th>
+<th>mass kg</th>
+<th>heaviest kg</th>
+<th>steps on site</th>
+<th>risk</th>
+<th>decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1 Plattenwand</td>
+<td>render board on a dry core, plaster on the wall</td>
+<td>0.244 / 0.211</td>
+<td>52.3</td>
+<td>15.3</td>
+<td>9</td>
+<td>plaster on the wall needs weather and drying time</td>
+<td>taken: N1</td>
+</tr>
+<tr>
+<td>S2 Schindelwand</td>
+<td>dry core, five clay panels clipped on</td>
+<td>0.234 / 0.203</td>
+<td>50.1</td>
+<td>12.5</td>
+<td>7</td>
+<td>unfired panels in rain, open joints</td>
+<td>taken: N2</td>
+</tr>
+<tr>
+<td>S3 Aerogelwand</td>
+<td>S2 with 40 mm aerogel mat</td>
+<td>0.179 / 0.161</td>
+<td>52.7</td>
+<td>15.1</td>
+<td>7</td>
+<td>price, dust when cutting, not a natural material</td>
+<td>taken: N3</td>
+</tr>
+<tr>
+<td>S4 Strohmodul</td>
+<td>half-size, factory-plastered, straw</td>
+<td>0.247 / 0.213</td>
+<td>53.1</td>
+<td>18.9</td>
+<td>5</td>
+<td>twice the joints and hanging strips</td>
+<td>taken: N4</td>
+</tr>
+<tr>
+<td>S5 ST in three trips</td>
+<td>dry ST core, clay on the wall, plaster on the wall</td>
+<td>0.236 / 0.204</td>
+<td>55.1</td>
+<td>15.7</td>
+<td>9</td>
+<td>two wet coats on site, timber through the insulation</td>
+<td>kept as the one-worker form of ST</td>
+</tr>
+<tr>
+<td>S6 Rohrkolben-Block</td>
+<td>cattail board 150 mm as carrier and insulation in one, hung on strips</td>
+<td>0.311 / 0.259</td>
+<td>75.6</td>
+<td>31.9</td>
+<td>6</td>
+<td>U far too high, one supplier, no series production</td>
+<td>dropped: 32 kg core and U</td>
+</tr>
+<tr>
+<td>S7 Schilfblock</td>
+<td>three reed boards 50 mm, tied, plastered</td>
+<td>0.380 / 0.304</td>
+<td>62.7</td>
+<td>18.9</td>
+<td>6</td>
+<td>lambda 0.065, tying by hand</td>
+<td>dropped: U</td>
+</tr>
+<tr>
+<td>S8 Steppkern</td>
+<td>straw core sewn with basalt or flax yarn between two lath grids</td>
+<td>0.247 / 0.213</td>
+<td>57.1</td>
+<td>16.0</td>
+<td>8</td>
+<td>yarn tension lost by creep of the straw; same weakness as the Fadenwand (slack)</td>
+<td>dropped: screws do the same without tension loss</td>
+</tr>
+<tr>
+<td>S9 Korkhaut</td>
+<td>40 mm cork outside as rain layer, no clay outside</td>
+<td>0.219 / 0.191</td>
+<td>35.6</td>
+<td>14.0</td>
+<td>6</td>
+<td>the clay plaster outside is given in the brief</td>
+<td>dropped: breaks the brief, but the lightest and best against rain</td>
+</tr>
+<tr>
+<td>S10 Lehm-Rollo</td>
+<td>clay slats 600 x 50 on basalt cords, unrolled from the top</td>
+<td>0.234 / 0.203</td>
+<td>53.0</td>
+<td>20.9</td>
+<td>6</td>
+<td>25 joints, cords carry everything, rattles in wind, one roll of 21 kg overhead</td>
+<td>dropped: heavier single part than S2 without a gain</td>
+</tr>
+<tr>
+<td>S11 Schubkassette</td>
+<td>four straw drawers on a dovetail rail, pushed in from the side</td>
+<td>0.247 / 0.213</td>
+<td>60.6</td>
+<td>13.5</td>
+<td>8</td>
+<td>the neighbour blocks the sideways travel; swelling timber jams</td>
+<td>dropped: cannot be replaced in the field</td>
+</tr>
+<tr>
+<td>S12 Aerogel nur an den Schrauben</td>
+<td>S2 with aerogel discs under the pads</td>
+<td>0.234 / 0.203</td>
+<td>53.0</td>
+<td>13.0</td>
+<td>9</td>
+<td>the screw itself passes through the disc and carries the heat</td>
+<td>dropped: aerogel beside the steel does not interrupt it, only a full layer helps</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="statics-loads-and-factors-of-structurepy-resistances-of-clips-staples-and-anchors-assumed-there-or-here">Statics (loads and factors of <code>structure.py</code>, resistances of clips, staples and anchors assumed there or here)</h2>
+<p>Utilisation:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>N1</th>
+<th>N2</th>
+<th>N2L</th>
+<th>N3 / N3L</th>
+<th>N4</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>clay plate, service (0.7 MPa)</td>
+<td>0.34</td>
+<td>0.45</td>
+<td>0.45</td>
+<td>0.45</td>
+<td>0.34</td>
+</tr>
+<tr>
+<td>clay plate, factored load without fabric (0.7 / 1.5 MPa)</td>
+<td>0.76</td>
+<td>1.01</td>
+<td>1.01</td>
+<td>1.01</td>
+<td>0.76</td>
+</tr>
+<tr>
+<td>staples every 60 mm on the laths</td>
+<td>0.33</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>0.40</td>
+</tr>
+<tr>
+<td>laths 40 x 24 between the hanging rows</td>
+<td>0.23</td>
+<td>0.23</td>
+<td>0.23</td>
+<td>0.23</td>
+<td>0.16</td>
+</tr>
+<tr>
+<td>straight screws: wind suction</td>
+<td>0.34</td>
+<td>0.34</td>
+<td>0.34</td>
+<td>0.34</td>
+<td>0.17</td>
+</tr>
+<tr>
+<td>crossed screws: dead load + suction</td>
+<td>0.38</td>
+<td>0.34</td>
+<td>0.34</td>
+<td>0.34</td>
+<td>0.21</td>
+</tr>
+<tr>
+<td>crossed screws: buckling between lath and strip</td>
+<td>0.04</td>
+<td>0.11</td>
+<td>0.09</td>
+<td>0.11</td>
+<td>0.08</td>
+</tr>
+<tr>
+<td>pads in compression (wind pressure)</td>
+<td>0.57</td>
+<td>0.57</td>
+<td>0.57</td>
+<td>0.57</td>
+<td>0.28</td>
+</tr>
+<tr>
+<td>sag of the skin, long term</td>
+<td>0.07</td>
+<td>0.06</td>
+<td>0.06</td>
+<td>0.06</td>
+<td>0.04</td>
+</tr>
+<tr>
+<td>tongue of the hanging strip (18 mm plywood)</td>
+<td>0.03</td>
+<td>0.03</td>
+<td>0.03</td>
+<td>0.03</td>
+<td>0.02</td>
+</tr>
+<tr>
+<td>lifting off by wind</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>wall anchor in old brick</td>
+<td>0.57</td>
+<td>0.56</td>
+<td>0.56</td>
+<td>0.58</td>
+<td>0.47</td>
+</tr>
+<tr>
+<td>wall strip between anchors</td>
+<td>0.09</td>
+<td>0.09</td>
+<td>0.09</td>
+<td>0.09</td>
+<td>0.04</td>
+</tr>
+<tr>
+<td>heaviest hand-lifted part, one man (25 kg)</td>
+<td>0.61</td>
+<td>0.50</td>
+<td>0.48</td>
+<td>0.60</td>
+<td>0.75</td>
+</tr>
+<tr>
+<td>heaviest hand-lifted part, one woman (15 kg)</td>
+<td>1.02</td>
+<td>0.83</td>
+<td>0.80</td>
+<td>1.01</td>
+<td>1.26</td>
+</tr>
+<tr>
+<td>panel clip</td>
+<td>-</td>
+<td>0.34</td>
+<td>0.34</td>
+<td>0.34</td>
+<td>-</td>
+</tr>
+<tr>
+<td>clay panel carried flat by its short edges (factor 1.5)</td>
+<td>-</td>
+<td>0.92</td>
+<td>0.92</td>
+<td>0.92</td>
+<td>-</td>
+</tr>
+<tr>
+<td>clip as 10 mm spacer</td>
+<td>-</td>
+<td>-</td>
+<td>0.23</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>module lying flat, plaster on top, lifted at the ends (factor 1.5)</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>0.12</td>
+</tr>
+<tr>
+<td>laths 40 x 24 between the joists</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>lath to joist, one screw per crossing</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>I-joist flange</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>I-joist web shear</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>cleat to joist, two screws per joint</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>cleat: lock against lifting off by suction (30 degrees)</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>wall anchor in old brick, weight on the top cleat only</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>wall anchor in old brick, weight shared</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<p>The panel without fabric fails by 1 % at factored suction, so the flax fabric in the panels is part of the design. Panels must be carried upright (0.04 MPa); carried flat they reach 0.64 MPa.
+Plate model: Timoshenko plate within 0.2 %; ST gives 0.39 MPa and 49.5 N per staple against 0.374 MPa and 49 N in Abaqus.</p>
+<h2 id="moisture">Moisture</h2>
+<p>Hygro materials version 2, 38 cm brick, Vienna 2019, west, normal indoor load, 3 years, last year shown. Rain 1 = unprotected clay (the factors 0.5 and 0.7 are already in the climate). Mould index is the maximum in the wood-based layers, U is the 1D value with moisture.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>mu</th>
+<th>U rain 1</th>
+<th>U rain 0</th>
+<th>mould rain 1</th>
+<th>mould rain 0</th>
+<th>days over rot limit</th>
+<th>wet frost cycles at the back of the clay</th>
+<th>change in last year kg/m2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ST</td>
+<td>8</td>
+<td>0.201</td>
+<td>0.188</td>
+<td>6.0</td>
+<td>0.2</td>
+<td>201</td>
+<td>14</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>ST</td>
+<td>18.5</td>
+<td>0.211</td>
+<td>0.190</td>
+<td>6.0</td>
+<td>1.6</td>
+<td>264</td>
+<td>15</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>N1</td>
+<td>8</td>
+<td>0.205</td>
+<td>0.195</td>
+<td>5.2</td>
+<td>0.1</td>
+<td>188</td>
+<td>13</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>N1</td>
+<td>18.5</td>
+<td>0.213</td>
+<td>0.196</td>
+<td>5.3</td>
+<td>0.4</td>
+<td>259</td>
+<td>15</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>N2</td>
+<td>8</td>
+<td>0.196</td>
+<td>0.187</td>
+<td>3.8</td>
+<td>0.1</td>
+<td>159</td>
+<td>10</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>N2</td>
+<td>18.5</td>
+<td>0.204</td>
+<td>0.188</td>
+<td>5.1</td>
+<td>0.8</td>
+<td>222</td>
+<td>13</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>N2L</td>
+<td>any</td>
+<td>0.194</td>
+<td>0.194</td>
+<td>0.1</td>
+<td>0.1</td>
+<td>0</td>
+<td>0</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>N3</td>
+<td>8</td>
+<td>0.157</td>
+<td>0.151</td>
+<td>3.7</td>
+<td>0.1</td>
+<td>158</td>
+<td>9</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>N3</td>
+<td>18.5</td>
+<td>0.161</td>
+<td>0.151</td>
+<td>5.1</td>
+<td>0.4</td>
+<td>221</td>
+<td>12</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>N3L</td>
+<td>any</td>
+<td>0.155</td>
+<td>0.155</td>
+<td>0.1</td>
+<td>0.1</td>
+<td>0</td>
+<td>0</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>N4</td>
+<td>8</td>
+<td>0.222</td>
+<td>0.212</td>
+<td>6.0</td>
+<td>0.1</td>
+<td>213</td>
+<td>15</td>
+<td>0.00</td>
+</tr>
+<tr>
+<td>N4</td>
+<td>18.5</td>
+<td>0.238</td>
+<td>0.213</td>
+<td>6.0</td>
+<td>0.7</td>
+<td>365</td>
+<td>18</td>
+<td>+0.09</td>
+</tr>
+<tr>
+<td>STL</td>
+<td>any</td>
+<td>0.194</td>
+<td>0.194</td>
+<td>0.1</td>
+<td>0.1</td>
+<td>0</td>
+<td>0</td>
+<td>0.00</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Without rain every build-up is dry (index 1.6 at most). With rain on open clay all of them fail</strong>, ST included: the clay sucks water to the full state and passes it on. The protection of the clay face decides, not the core.</li>
+<li>N2L, N3L and STL do not see rain in this table: the panel is a screen and the core has outdoor air in front of it. <strong>This is too favourable</strong>: the wet panel also moistens the gap air. The coupled model in section Rain leaks replaces it. STL has the same layers as N2L in the field, so its 1D numbers are the same. The panel alone still sees 10 freeze-thaw cycles in the wet state per year at mid-depth (5 to 6 at the back). Unfired clay may not survive that; panels are replaceable, but a test is needed.</li>
+<li>Freshly filled wet light clay (instead of the dry mats) keeps the N2L core above the rot limit for 45 days and raises the mould index to 1.9; dry mats give 4 days and 0.1.</li>
+<li>Timber sections (2D, lath): mould index under rain ST 6.0, N1 0.5 (lath behind the render board), N2 5.9, N3 5.8, N4 5.9, N2L and N3L 0.2.</li>
+<li>Room-side humidity at the surface stays below 0.64 everywhere.</li>
+</ul>
+<p>Glaser, condensate in winter in the field, element alone (limit used 1.0 kg/m2; with 38 cm brick zero for all):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>clay mu</th>
+<th>ST</th>
+<th>N1</th>
+<th>N2</th>
+<th>N3</th>
+<th>N4</th>
+<th>N2L, N3L</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8</td>
+<td>1.29</td>
+<td>1.01</td>
+<td>1.29</td>
+<td>0.71</td>
+<td>0.53</td>
+<td>0</td>
+</tr>
+<tr>
+<td>18.5</td>
+<td>1.96</td>
+<td>1.68</td>
+<td>1.96</td>
+<td>1.36</td>
+<td>1.21</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>At the laths, element alone, mu 8: ST 2.4, N1 0.55, N2 and N2L 2.4, N3 1.8, N4 1.6. With 38 cm brick at most 0.17, dry again in summer.</p>
+<h2 id="one-worker">One worker</h2>
+<p>Orientation values for lifting: <strong>25 kg men, 15 kg women</strong> (BG BAU bau625; AK Wien 2019; SECO April 2024 with 25/15 for age 20 to 35, 21/13 for 35 to 50, 16/10 over 50). These are no legal limits. ISO 11228-1:2021 was seen only as a preview without its mass table, AUVA M 025 could not be opened.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>heaviest part kg</th>
+<th>man 25</th>
+<th>woman 15</th>
+<th>needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR Vorgabe Stahl</td>
+<td>76.1 (ganzes Element)</td>
+<td>no</td>
+<td>no</td>
+<td>Kran oder vier Personen</td>
+</tr>
+<tr>
+<td>HY Optimierter Hybrid</td>
+<td>41.0 (Element mit Putz und 15 mm Lehm)</td>
+<td>no</td>
+<td>no</td>
+<td>zwei Personen oder Seilzug</td>
+</tr>
+<tr>
+<td>ST Stegträger, 8 Anker, 6 Latten</td>
+<td>43.8 (Element mit Putz und 15 mm Lehm)</td>
+<td>no</td>
+<td>no</td>
+<td>zwei Personen oder Seilzug</td>
+</tr>
+<tr>
+<td>KL Kreuzlattung</td>
+<td>46.9 (Element mit Putz und 15 mm Lehm)</td>
+<td>no</td>
+<td>no</td>
+<td>zwei Personen oder Seilzug</td>
+</tr>
+<tr>
+<td>DP Dämmplatte mit Schraubankern</td>
+<td>24.0 (Platte mit 15 mm Lehm, Putz erst an der Wand (vorverputzt 45 kg))</td>
+<td>yes</td>
+<td>no</td>
+<td>keine, knapp unter der Grenze</td>
+</tr>
+<tr>
+<td>F1 Fadenwand, Holzfaser</td>
+<td>38.9 (Element mit Putz und 15 mm Lehm)</td>
+<td>no</td>
+<td>no</td>
+<td>zwei Personen oder Seilzug</td>
+</tr>
+<tr>
+<td>F2 Fadenwand, Luftblätter</td>
+<td>33.8 (Element mit Putz und 15 mm Lehm)</td>
+<td>no</td>
+<td>no</td>
+<td>zwei Personen oder Seilzug</td>
+</tr>
+<tr>
+<td>N1 Plattenwand</td>
+<td>15.3 (trockener Kern 600 x 1250)</td>
+<td>yes</td>
+<td>no</td>
+<td>keine</td>
+</tr>
+<tr>
+<td>N2 Schindelwand</td>
+<td>12.5 (trockener Kern 600 x 1250)</td>
+<td>yes</td>
+<td>yes</td>
+<td>keine</td>
+</tr>
+<tr>
+<td>N2L Schindelwand, hinterlüftet</td>
+<td>12.0 (trockener Kern 600 x 1250)</td>
+<td>yes</td>
+<td>yes</td>
+<td>keine</td>
+</tr>
+<tr>
+<td>N3 Aerogelwand</td>
+<td>15.1 (trockener Kern 600 x 1250)</td>
+<td>yes</td>
+<td>no</td>
+<td>keine</td>
+</tr>
+<tr>
+<td>N3L Aerogelwand, hinterlüftet</td>
+<td>14.6 (trockener Kern 600 x 1250)</td>
+<td>yes</td>
+<td>yes</td>
+<td>keine</td>
+</tr>
+<tr>
+<td>N4 Strohmodul</td>
+<td>18.9 (verputztes Modul 600 x 625)</td>
+<td>yes</td>
+<td>no</td>
+<td>keine</td>
+</tr>
+<tr>
+<td>STL Stegträgerwand mit Lehmschindeln, hinterlüftet</td>
+<td>15.3 (trockener Kern 600 x 1250)</td>
+<td>yes</td>
+<td>no</td>
+<td>keine</td>
+</tr>
+</tbody>
+</table></div>
+<p>Limit of the numbers: a 600 x 1250 part has 0.75 m2 of wind area. It should not be hung alone in strong wind, whatever it weighs. Reaching three rows of strips at once needs a drilling template.</p>
+<h3 id="st-for-one-worker">ST for one worker</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>form</th>
+<th>heaviest kg</th>
+<th>change in mass</th>
+<th>note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A: Trockener Holzkern zuerst, Lehm danach an der Wand</td>
+<td>15.7</td>
+<td>+0.0</td>
+<td>Abzug gegen heute: 20.2 kg Putz und 7.8 kg Lehm im Element. Der innere Lehm (35 mm) liegt ganz auf der Wand oder als trockene Matte, der Putz kommt nach dem Einhängen. U unverändert.</td>
+</tr>
+<tr>
+<td>B: Trockener Holzkern, außen fünf Lehmschindeln auf Klammern</td>
+<td>15.4</td>
+<td>+0.5</td>
+<td>wie A, aber ohne nassen Putz auf der Baustelle; die sechs Latten liegen dafür auf den Schindelfugen (250 mm)</td>
+</tr>
+<tr>
+<td>C: Zwei Halbelemente 600 x 625, fertig verputzt</td>
+<td>22.1</td>
+<td>+0.4</td>
+<td>vier statt zwei Hängereihen, eine waagrechte Fuge mehr; für einen Mann zulässig, für eine Frau nicht</td>
+</tr>
+<tr>
+<td>D: Element unverändert, Seilzug oder Fensterkran</td>
+<td>43.8</td>
+<td>+0.0</td>
+<td>Heben ist gelöst, Führen bleibt: 44 kg am Seil bei Wind sind allein nicht sicher</td>
+</tr>
+</tbody>
+</table></div>
+<p>U of the halves (form C): 0.2653 alone and 0.2261 with brick against 0.2666 and 0.2270 for ST in one piece (five laths); the extra strips replace clay by timber, so U does not rise.</p>
+<p>Form B with the ventilated gap is STL (0.280 / 0.237, next section).</p>
+<h2 id="stl-against-n2l">STL against N2L</h2>
+<p>STL: strengthened ST as a dry core. Six horizontal laths right behind the panel joints, two I-joists 40 x 116, 30 degree cleats, 8 anchors, then the five clay panels on the clips with the 10 mm gap.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>STL</th>
+<th>N2L</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U alone / brick 25 / brick 38</td>
+<td>0.280 / 0.250 / 0.237</td>
+<td>0.268 / 0.241 / 0.228</td>
+</tr>
+<tr>
+<td>U realistic, alone</td>
+<td>0.298 (0.279 to 0.320)</td>
+<td>0.284 (0.265 to 0.304)</td>
+</tr>
+<tr>
+<td>U realistic, masonry</td>
+<td>0.264 (0.244 to 0.284)</td>
+<td>0.253 (0.235 to 0.272)</td>
+</tr>
+<tr>
+<td>steel through the insulation</td>
+<td>none; 12 screws 55 mm long behind the membrane (0.003 in U)</td>
+<td>12 screws d 6 through the full depth, 191 mm2 (0.015 in U)</td>
+</tr>
+<tr>
+<td>loss through timber and web</td>
+<td>0.032</td>
+<td>0.005, pads 0.003</td>
+</tr>
+<tr>
+<td>path of the dead load</td>
+<td>clips, laths, screws in shear in wood-to-wood contact, I-joists, cleats, anchors</td>
+<td>clips, laths, three crossed screw pairs in one row (one of each pair in compression over 130 mm through soft material), plywood strips, anchors</td>
+</tr>
+<tr>
+<td>parts per element with fasteners</td>
+<td>64</td>
+<td>74</td>
+</tr>
+<tr>
+<td>assumed resistances of its own</td>
+<td>4: lath screw pull, lath screw shear, cleat screw shear, web shear (all can be calculated with timber rules); web-to-flange glue joint not checked</td>
+<td>4: screw pull, pad strength, screw slip with creep, plywood strip (slip, creep and pads need tests)</td>
+</tr>
+<tr>
+<td>assumed resistances in both</td>
+<td>clip, clay bending strength, anchor pull and shear</td>
+<td>same</td>
+</tr>
+<tr>
+<td>mass kg</td>
+<td>53.5</td>
+<td>49.5</td>
+</tr>
+<tr>
+<td>heaviest part kg</td>
+<td>15.3</td>
+<td>12.0</td>
+</tr>
+<tr>
+<td>time, workshop / site (estimate)</td>
+<td>99 / 62 min</td>
+<td>97 / 64 min</td>
+</tr>
+<tr>
+<td>anchors</td>
+<td>8, highest use 0.54</td>
+<td>9, highest use 0.56</td>
+</tr>
+<tr>
+<td>moisture in the field</td>
+<td>same layers, same result</td>
+<td>same</td>
+</tr>
+<tr>
+<td>moisture at the timber, outdoor air in the gap</td>
+<td>mould index 0.1 to 0.8; 5.9 as upper bound in the first year if built in at 80 % rh</td>
+<td>0.2</td>
+</tr>
+<tr>
+<td>Glaser, element alone, lath</td>
+<td>2.4 kg/m2 (limit 1.0), 0.12 with 38 cm brick</td>
+<td>same</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Which one first: STL.</strong>
+- The skin (panels, clips, gap, membrane) is the same in both and is the real unknown. STL tests it on a frame whose joints can be calculated with timber rules; N2L would add a second unknown, the creep of crossed screws and soft pads.
+- The price is small: 0.012 W/m2K alone, 0.008 with brick, 4 kg per element.
+- STL has a second weak point: it is worse than ST in U in every draw, because the gap costs 10 mm of insulation, and its long timbers must go in dry.
+- STL is not finished either. <strong>I-joists 116 mm high are probably not a stock size</strong> (from memory common heights start near 160 mm, not researched), so they would have to be glued in the workshop (that joint has no assumed strength here, only the web shear). The core weighs 15.3 kg, just over the 15 kg for women. The 30 degree cleats need 61 mm of lift and two locking screws (505 N without friction, 19 N with friction 0.3); the stepped strips of N2L need 20 mm and none. I would put the stepped strips on STL.</p>
+<p><strong>What would change my mind to N2L</strong>: a long-term test (3 months, 1.5 times the skin weight, humid) in which crossed screws and pads creep by less than 1 mm; no practical way to make the 116 mm joist; or U with brick having to stay below 0.23. <strong>Against both</strong>: panels that break in a freeze-thaw test with rain, or a measured gap ventilation far below 100 per hour.</p>
+<h3 id="inner-layer-dry-mats-or-light-clay-on-site">Inner layer: dry mats or light clay on site</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>dry mats</th>
+<th>light clay on site</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wall area with clay</td>
+<td>STL 77 %, N2L 70 %</td>
+<td>same</td>
+</tr>
+<tr>
+<td>clay per element, dry</td>
+<td>STL 16.3 kg, N2L 14.6 kg</td>
+<td>same at 800 kg/m3</td>
+</tr>
+<tr>
+<td>water brought in</td>
+<td>none</td>
+<td>6.0 kg/m2 (assumed 200 kg/m3 when wet)</td>
+</tr>
+<tr>
+<td>days above the rot limit in the first 2 years</td>
+<td>4</td>
+<td>45</td>
+</tr>
+<tr>
+<td>mould index, inner face of the insulation</td>
+<td>0.0</td>
+<td>1.9</td>
+</tr>
+<tr>
+<td>time on site (my estimate)</td>
+<td>15 min</td>
+<td>about 35 min in two coats, plus drying before the core is hung</td>
+</tr>
+<tr>
+<td>contact to the pipes</td>
+<td>unknown, needs a test</td>
+<td>good</td>
+</tr>
+<tr>
+<td>U</td>
+<td>same (same conductivity assumed)</td>
+<td>same</td>
+</tr>
+</tbody>
+</table></div>
+<p>The bare wall area comes from the lifting space above the hanging strips, not from the mats. Light clay on site leaves the same band. Only the seams differ. An empty band changes U by less than 0.0003.</p>
+<h2 id="rain-leaks-and-a-badly-ventilated-gap-n2l-n3l-and-stl">Rain leaks and a badly ventilated gap (N2L, N3L and STL)</h2>
+<p>Reference case with 38 cm brick, west, 2019. Coupled model: rain and sun on the panel, 10 mm gap with n air changes per hour, membrane, core (<code>src/neu_gap.py</code>). ok = mould index below 3 and no day above the rot limit; borderline = some days above it; fail = 3 or more.</p>
+<p>Field section; mould index, days above the rot limit, state.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>air changes per hour</th>
+<th>mu 8, no leak</th>
+<th>mu 18.5, no leak</th>
+<th>mu 8, 1 % into the insulation</th>
+<th>mu 8, 5 % into the insulation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>1.3, 77 d, borderline</td>
+<td>3.4, 190 d, fail</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1.2, 74 d, borderline</td>
+<td>3.2, 178 d, fail</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>10</td>
+<td>1.1, 62 d, borderline</td>
+<td>2.7, 164 d, borderline</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>30</td>
+<td>0.9, 42 d, borderline</td>
+<td>1.5, 95 d, borderline</td>
+<td>1.3, 95 d, borderline</td>
+<td>5.1, 167 d, fail</td>
+</tr>
+<tr>
+<td>100</td>
+<td>0.4, 15 d, borderline</td>
+<td>0.6, 22 d, borderline</td>
+<td>0.7, 52 d, borderline</td>
+<td>3.2, 130 d, fail</td>
+</tr>
+<tr>
+<td>300</td>
+<td>0.2, 0 d, ok</td>
+<td>0.2, 2 d, borderline</td>
+<td>0.2, 17 d, borderline</td>
+<td>1.3, 86 d, borderline</td>
+</tr>
+<tr>
+<td>1000</td>
+<td>0.0, 0 d, ok</td>
+<td>0.0, 0 d, ok</td>
+<td>-</td>
+<td>-</td>
+</tr>
+</tbody>
+</table></div>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>outdoor air directly in front of the membrane</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>no leak</td>
+<td>0.1, 0 d, ok</td>
+</tr>
+<tr>
+<td>gap air +5 % rh</td>
+<td>0.4, 5 d, borderline</td>
+</tr>
+<tr>
+<td>gap air +10 % rh</td>
+<td>0.7, 26 d, borderline</td>
+</tr>
+<tr>
+<td>gap air +15 % rh</td>
+<td>1.1, 47 d, borderline</td>
+</tr>
+<tr>
+<td>1 % on the membrane</td>
+<td>0.1, 0 d, ok</td>
+</tr>
+<tr>
+<td>1 % on the membrane, +10 % rh</td>
+<td>0.7, 27 d, borderline</td>
+</tr>
+<tr>
+<td>5 % on the membrane</td>
+<td>0.1, 0 d, ok</td>
+</tr>
+<tr>
+<td>5 % on the membrane, +10 % rh</td>
+<td>0.7, 30 d, borderline</td>
+</tr>
+<tr>
+<td>0.1 % into the insulation</td>
+<td>0.1, 0 d, ok</td>
+</tr>
+<tr>
+<td>0.25 % into the insulation</td>
+<td>0.1, 0 d, ok</td>
+</tr>
+<tr>
+<td>0.5 % into the insulation</td>
+<td>0.1, 0 d, ok</td>
+</tr>
+<tr>
+<td>1 % into the insulation</td>
+<td>0.1, 2 d, borderline</td>
+</tr>
+<tr>
+<td>2 % into the insulation</td>
+<td>0.1, 6 d, borderline</td>
+</tr>
+<tr>
+<td>5 % into the insulation</td>
+<td>0.4, 24 d, borderline</td>
+</tr>
+<tr>
+<td>1 % into the insulation, +10 % rh</td>
+<td>0.8, 37 d, borderline</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>ASHRAE 160 case (1 % of the driving rain on the outer face of the membrane): no harm</strong>, and 5 % neither. The membrane stores almost nothing (0.2 g/m2, assumed) and the rest runs off. That needs drained joints.</li>
+<li><strong>Leaks behind the membrane are the problem</strong>: with a good gap (outdoor air) 1 % gives 2 days above the rot limit; with the wet panel in front and 100 air changes, 1 % is borderline (52 days) and <strong>5 % fails</strong> (index 3.2). At 300 per hour 5 % is borderline.</li>
+<li><strong>Without any leak</strong> the core is clearly safe from about 300 air changes per hour, borderline from 100 down to 10, and with mu 18.5 it fails when the gap is closed (index 3.4 at 0 per hour, 3.2 at 3). For mu 8 even a closed gap stays at 1.3, because the gap stops the liquid water.</li>
+<li>Gap air 10 % rh more humid than outdoors: index 0.7, 26 days above the rot limit.</li>
+<li>If the panel is protected from rain, even an unventilated gap is safe.</li>
+<li>Rule: vent openings at the bottom and top of the wall, no horizontal battens in the gap, membrane laps and screw holes taped, no fastener through the membrane without a sealing tape. In both variants the clips are screwed through the membrane (18 holes): that is where the leak would be.</li>
+<li>What is realistic: Falk and Sandin measured 230 to 310 air changes per hour behind cladding with vertical battens and 60 to 70 % less with horizontal vented battens, south wall (abstract opened, https://lup.lub.lu.se/record/3166673; cavity depth not given there). <strong>For a 10 mm gap I have no measurement.</strong> The clips narrow it further.</li>
+<li>Source for the 1 %: ASHRAE Cold Climate 2023, paper D-CCC23-30 (opened) quotes the standard: 1 % of the wind-driven rain reaches the exterior surface of the water-resistive barrier. The standard itself was not opened. 5 % and the deposit in the insulation are assumptions. The same paper reports failures in other simulations from 0.5 % behind the barrier.</li>
+</ul>
+<p>Timber sections, 2D, highest mould index in timber and wood fibre and days above the rot limit in the second year:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>across the lath (both)</th>
+<th>STL joist between laths</th>
+<th>STL across the lath over the joist</th>
+<th>N2L lath, pad and strip</th>
+<th>STL along the lath, upper bound, built in at 80 % rh</th>
+<th>same, built in at 65 % rh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>screen</td>
+<td>0.2, 0 d</td>
+<td>0.1, 0 d</td>
+<td>0.8, 0 d</td>
+<td>0.2, 0 d</td>
+<td>5.9, 0 d</td>
+<td>4.0, 0 d</td>
+</tr>
+<tr>
+<td>screen, +10 % rh</td>
+<td>1.5, 26 d</td>
+<td>0.7, 26 d</td>
+<td>0.8, 11 d</td>
+<td>1.4, 26 d</td>
+<td>5.9, 62 d</td>
+<td>4.6, 19 d</td>
+</tr>
+<tr>
+<td>screen, 1 % on the membrane</td>
+<td>0.2, 0 d</td>
+<td>0.1, 0 d</td>
+<td>0.8, 0 d</td>
+<td>0.2, 0 d</td>
+<td>5.9, 0 d</td>
+<td>4.0, 0 d</td>
+</tr>
+<tr>
+<td>screen, 5 % on the membrane</td>
+<td>0.2, 0 d</td>
+<td>0.1, 0 d</td>
+<td>0.8, 0 d</td>
+<td>0.2, 0 d</td>
+<td>5.9, 0 d</td>
+<td>4.0, 0 d</td>
+</tr>
+<tr>
+<td>screen, 1 % into the insulation</td>
+<td>0.2, 2 d</td>
+<td>0.1, 2 d</td>
+<td>0.8, 2 d</td>
+<td>0.2, 2 d</td>
+<td>5.9, 2 d</td>
+<td>4.0, 2 d</td>
+</tr>
+<tr>
+<td>coupled, n 100/h</td>
+<td>0.7, 19 d</td>
+<td>0.3, 14 d</td>
+<td>-</td>
+<td>0.7, 19 d</td>
+<td>-</td>
+<td>-</td>
+</tr>
+<tr>
+<td>coupled, n 300/h</td>
+<td>0.3, 2 d</td>
+<td>0.2, 0 d</td>
+<td>0.7, 2 d</td>
+<td>0.3, 2 d</td>
+<td>5.9, 2 d</td>
+<td>3.5, 2 d</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>STL is more sensitive to built-in moisture.</strong> Along the lath the index reaches 5.9 in the first winter when everything goes in at 80 % rh (16 mass-% in spruce), 4.0 at 65 % rh (12 %), 0.6 at 55 %. The water collects behind the lath, then dries: 0 in the third year. This section treats the lath as endless, so it cannot dry sideways and is an upper bound; the section across the 40 mm lath gives 0.2 to 0.8. ST shows the same 5.9 in OWN's 2D run without rain. N2L has no such long timber. Rule: timber at 12 mass-% or less, dry mats.</li>
+<li>'-': the 2D run with a very wet gap did not converge.</li>
+</ul>
+<h2 id="my-st-moisture-result-against-own">My ST moisture result against OWN</h2>
+<p>For the reference case (brick 38, 2019, west, normal, rain 0 and 1, mu 8 and 18.5) <code>results/hygro/annual.json</code> and my run agree <strong>in every digit</strong> (U 0.2009 / 0.2111 with rain, mould index 6.0, 200 / 261 days above the rot limit). There is nothing to explain, but also nothing gained: both call the same <code>hygro.py</code> with the same layers, climate, start date and material file. <strong>It is a repeat, not an independent check.</strong> Independent evidence for the solver is in <a href="hygro_solvers.html">hygro_solvers</a> (EdelweissFE/Marmot and Abaqus), and that covers drying without rain; no second code has run the rain case.</p>
+<h2 id="sequence">Sequence</h2>
+<p>All times are my estimates. Every step with part, mass, tool, holding aid and what can go wrong is in <code>results/neu/results.json</code> ['sequence'].</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>steps on site</th>
+<th>workshop min</th>
+<th>site min</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>N1</td>
+<td>5</td>
+<td>72</td>
+<td>94</td>
+</tr>
+<tr>
+<td>N2</td>
+<td>9</td>
+<td>97</td>
+<td>64</td>
+</tr>
+<tr>
+<td>N2L</td>
+<td>9</td>
+<td>97</td>
+<td>64</td>
+</tr>
+<tr>
+<td>N3</td>
+<td>9</td>
+<td>97</td>
+<td>64</td>
+</tr>
+<tr>
+<td>N3L</td>
+<td>9</td>
+<td>97</td>
+<td>64</td>
+</tr>
+<tr>
+<td>N4</td>
+<td>4</td>
+<td>184</td>
+<td>64</td>
+</tr>
+<tr>
+<td>STL</td>
+<td>9</td>
+<td>99</td>
+<td>62</td>
+</tr>
+</tbody>
+</table></div>
+<p>N2L on site: fix the wall strips (0.9 kg, 25 min); clip the pipes, hang the clay mats (6.7 kg, 15 min); hang the core (12.0 kg, 5 min); lock and seal the joint (0.1 kg, 4 min); set clay panel 1 (4.0 kg, 3 min); set clay panel 2 (4.0 kg, 3 min); set clay panel 3 (4.0 kg, 3 min); set clay panel 4 (4.0 kg, 3 min); set clay panel 5 (4.0 kg, 3 min).</p>
+<h2 id="input-values-and-sources">Input values and sources</h2>
+<p>Opened: HAGA Aerogel Pureflex, STEICO special dry (0.040 W/mK, about 140 kg/m3, 100 kPa), Lemix clay board (indoor use only), typha board. From search excerpts only: cork 0.039 to 0.041, typha densities. Lifting sources with links: <code>results.json</code> ['one_worker'].
+Assumed: clip 150 N, screw slip 3600 N/mm with creep factor 2, membrane s_d 0.02 m, R_se 0.13 behind the panels (EN ISO 6946, from memory, to be verified), plaster water content 230 and light clay 200 kg/m3 when wet.</p>
+<h2 id="open-points">Open points</h2>
+<ul>
+<li>No clay panel approved for outdoor use was found. The panels, clips, mats and crossed screws need tests.</li>
+<li>The gap study stands on one climate year, one air change number for the whole year and no height effect.</li>
+<li>The heat contact between the pipes and dry clay mats is unknown. The three strip rows leave 30 % of the wall without the clay layer (N4 40 %, STL 23 %, ST 13 % without lifting space), so there is less storage and pipe area.</li>
+<li>Fire: the ventilated gap needs fire stops in taller buildings. Not checked.</li>
+<li>1D and 2D moisture sections have no joints; water in the joints between elements is not covered.</li>
+</ul></main></div></body></html>

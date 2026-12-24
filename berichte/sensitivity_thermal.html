@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sensitivity: heat</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="../fonts/barlow.css"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="report.css"></head><body><style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html" aria-current=page>Berichte</a></nav><div class="doc"><nav aria-label="Reports"><a href="solvers.html">Heat: Abaqus, EdelweissFE/Marmot, own FE</a><a href="hygro_solvers.html">Moisture: codes compared</a><a href="hygro.html">Moisture: results and hand calculations</a><a href="hygro_data.html">Moisture: material and climate data</a><a href="structure.html">Structure and buildability</a><a href="optimizer.html">Optimiser</a><a href="neu.html">New variants for one worker</a><a href="verify2.html">Checks of the alternatives</a><a href="fadenwand.html">Thread wall</a><a href="sensitivity_params.html">Parameter ranges</a><a href="sensitivity_thermal.html" aria-current=page>Sensitivity: heat</a><a href="sensitivity_structure.html">Sensitivity: structure</a></nav><main><p class="small">Working report. Scripts named here (src/…) and raw runs (runs/…) are not part of this site. Codes of the walls: BR brief steel, HY hybrid, ST I-joist, KL cross battens, DP wood-fibre board, F1/F2 thread wall, STL I-joist with clay shingles, N1 to N4 further variants.</p><h1 id="sensitivity-of-u-mass-and-moisture-do-the-results-survive-realistic-material-values">Sensitivity of U, mass and moisture: do the results survive realistic material values?</h1>
+<p>Scripts <code>src/sens_fe.py</code> (3D FE and reduced basis), <code>src/sens_thermal.py</code> (everything else), <code>src/sens_check.py</code>, <code>src/sens_figs.py</code>; numbers <code>results/sens/thermal.json</code>.
+Ranges: <code>results/sens/params.json</code>, commit <code>13db630</code> (blob <code>571d98a</code>), plus 17 own rows for tolerances and climate (<code>EXTRA</code> in <code>sens_thermal.py</code>, assumed).</p>
+<p><strong>Result in short</strong></p>
+<ul>
+<li><strong>The published U values are optimistic.</strong> For HY, ST, F1 and F2 they sit at or below the 5 % value of the realistic spread, for BR and DP in the lower part of it. HY: published 0.247, realistic median 0.266 (0.246 to 0.288).</li>
+<li>About +0.009 of these +0.019 is extra moisture in the wood fibre, +0.003 each are air gaps and element joints. All three can only make U worse. The brief's 0.038 is already a design value (declared 0.036),
+  so moisture may be counted twice; without these surcharges the median is 0.249 for HY.</li>
+<li><strong>U ≤ 0.20: practically excluded</strong> for BR, HY, ST, DP and F1, also with 38 cm masonry. F2: 3 % alone, 19 % with masonry.</li>
+<li><strong>Ranking.</strong> Safe: the brief (BR) is worst (94 % of the draws); HY and F1 beat ST in practically every draw; F2 is lightest, then F1, in practically every draw. <strong>Not safe:</strong> F1 against HY (44 : 56) and ST against DP (56 : 44) are ties in U,
+  and F2 beats HY in only 72 % of the draws. The published order F1 before HY does not hold with loose-fill conductivity and dowels conducting along the grain.</li>
+<li><strong>What matters for U:</strong> conductivity of the insulation, its moisture, its thickness, and with masonry the conductivity and moisture of the brick. For F2 almost only the unmeasured
+  quality of the air leaves (<code>k_leaf</code>, <code>eps_foil</code>). Fasteners, clay and surface resistances hardly matter.</li>
+</ul>
+<p><img loading="lazy" alt="spread" src="bilder/sens_thermal_distributions.png" /></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>variant</th>
+<th>U alone: published</th>
+<th>median (5 to 95 %)</th>
+<th>dry, no gaps, no joints</th>
+<th>P(U ≤ 0.25)</th>
+<th>U 38 cm: published</th>
+<th>median (5 to 95 %)</th>
+<th>P(U ≤ 0.20)</th>
+<th>P(U ≤ 0.25)</th>
+<th>mass kg: published</th>
+<th>median (5 to 95 %)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR brief, steel</td>
+<td>0.301</td>
+<td>0.318 (0.297 to 0.342)</td>
+<td>0.301 (0.284 to 0.320)</td>
+<td>0 %</td>
+<td>0.251</td>
+<td>0.279 (0.258 to 0.301)</td>
+<td>0 %</td>
+<td>1 %</td>
+<td>76.1</td>
+<td>78.9 (68.1 to 92.0)</td>
+</tr>
+<tr>
+<td>HY hybrid</td>
+<td>0.247</td>
+<td>0.266 (0.246 to 0.288)</td>
+<td>0.249 (0.233 to 0.266)</td>
+<td>9 %</td>
+<td>0.212</td>
+<td>0.238 (0.220 to 0.258)</td>
+<td>&lt;1 %</td>
+<td>84 %</td>
+<td>53.1</td>
+<td>55.9 (49.0 to 63.9)</td>
+</tr>
+<tr>
+<td>ST I-joists</td>
+<td>0.267</td>
+<td>0.287 (0.268 to 0.308)</td>
+<td>0.270 (0.254 to 0.288)</td>
+<td>&lt;1 %</td>
+<td>0.227</td>
+<td>0.255 (0.236 to 0.275)</td>
+<td>0 %</td>
+<td>34 %</td>
+<td>55.4</td>
+<td>55.0 (48.4 to 62.5)</td>
+</tr>
+<tr>
+<td>DP board</td>
+<td>0.276</td>
+<td>0.290 (0.261 to 0.317)</td>
+<td>0.272 (0.246 to 0.294)</td>
+<td>1 %</td>
+<td>0.234</td>
+<td>0.257 (0.232 to 0.281)</td>
+<td>0 %</td>
+<td>33 %</td>
+<td>57.1</td>
+<td>61.8 (54.1 to 70.7)</td>
+</tr>
+<tr>
+<td>F1 thread, wood fibre</td>
+<td>0.239</td>
+<td>0.267 (0.247 to 0.289)</td>
+<td>0.249 (0.233 to 0.267)</td>
+<td>9 %</td>
+<td>0.207</td>
+<td>0.239 (0.220 to 0.259)</td>
+<td>&lt;1 %</td>
+<td>82 %</td>
+<td>51.0</td>
+<td>51.9 (45.1 to 59.8)</td>
+</tr>
+<tr>
+<td>F2 thread, air leaves</td>
+<td>0.198</td>
+<td>0.245 (0.204 to 0.306)</td>
+<td>0.237 (0.196 to 0.298)</td>
+<td>55 %</td>
+<td>0.175</td>
+<td>0.221 (0.186 to 0.271)</td>
+<td>19 %</td>
+<td>83 %</td>
+<td>46.0</td>
+<td>48.8 (42.0 to 56.8)</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>dry, no gaps, no joints</code>: same sample, but without the one-sided surcharges for moisture, gaps and joints.</p>
+<h2 id="which-parameters-matter">Which parameters matter</h2>
+<p><img loading="lazy" alt="tornado" src="bilder/sens_thermal_tornado_alone.png" />
+<img loading="lazy" alt="sobol" src="bilder/sens_thermal_sobol.png" /></p>
+<p>Sobol first-order and total indices agree within 0.01: there are practically no interactions, the effects add up. For mass the thickness of the clay fill and of the plaster and the density of the fill decide.
+59 to 75 % of the variance of U alone (72 to 80 % with masonry) is lack of knowledge (<code>epistemic</code>: could be measured), for F2 98 %. The rest is scatter.</p>
+<h2 id="ranking">Ranking</h2>
+<p><img loading="lazy" alt="ranking" src="bilder/sens_thermal_ranking.png" /></p>
+<p>All variants share one sample, so common materials move together. The order of all six medians occurs as a whole in only 20 % of the draws.</p>
+<h2 id="masonry-and-the-020-target">Masonry and the 0.20 target</h2>
+<p><img loading="lazy" alt="masonry" src="bilder/sens_thermal_masonry.png" /></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>HY, U ≤ 0.20 with probability</th>
+<th>50 %</th>
+<th>80 %</th>
+<th>95 %</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>alone, all: insulation zone in mm, today's wood fibre</td>
+<td>205</td>
+<td>215</td>
+<td>224</td>
+</tr>
+<tr>
+<td>alone, all: or conductivity (median, dry) at 150 mm</td>
+<td>0.0274</td>
+<td>0.0261</td>
+<td>0.0249</td>
+</tr>
+<tr>
+<td>alone, without joint and gap surcharges: insulation zone in mm, today's wood fibre</td>
+<td>197</td>
+<td>206</td>
+<td>214</td>
+</tr>
+<tr>
+<td>alone, without joint and gap surcharges: or conductivity (median, dry) at 150 mm</td>
+<td>0.0286</td>
+<td>0.0273</td>
+<td>0.0262</td>
+</tr>
+<tr>
+<td>masonry, all: insulation zone in mm, today's wood fibre</td>
+<td>186</td>
+<td>195</td>
+<td>204</td>
+</tr>
+<tr>
+<td>masonry, all: or conductivity (median, dry) at 150 mm</td>
+<td>0.0305</td>
+<td>0.0289</td>
+<td>0.0276</td>
+</tr>
+<tr>
+<td>masonry, without joint and gap surcharges: insulation zone in mm, today's wood fibre</td>
+<td>178</td>
+<td>187</td>
+<td>195</td>
+</tr>
+<tr>
+<td>masonry, without joint and gap surcharges: or conductivity (median, dry) at 150 mm</td>
+<td>0.0319</td>
+<td>0.0302</td>
+<td>0.0289</td>
+</tr>
+</tbody>
+</table></div>
+<p>"All" includes gaps and joints. These thicknesses break the limits of the brief (150 mm zone, 200 mm element); the structure was not checked for them. The conductivities are the median of the dry value; its spread is kept.</p>
+<h2 id="is-the-optimised-design-still-the-optimum">Is the optimised design still the optimum?</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>3D FE: U alone / U 38 cm / mass</th>
+<th>base</th>
+<th>favourable (all lo)</th>
+<th>unfavourable (all hi)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HY</td>
+<td>0.247 / 0.212 / 53.1</td>
+<td>0.229 / 0.195 / 46.8</td>
+<td>0.269 / 0.240 / 58.3</td>
+</tr>
+<tr>
+<td>straw</td>
+<td>0.258 / 0.221 / 57.5</td>
+<td>0.245 / 0.207 / 52.2</td>
+<td>0.331 / 0.288 / 65.2</td>
+</tr>
+<tr>
+<td>steel_rods_6</td>
+<td>0.278 / 0.235 / 53.3</td>
+<td>0.259 / 0.217 / 47.0</td>
+<td>0.302 / 0.266 / 58.5</td>
+</tr>
+<tr>
+<td>M12_through</td>
+<td>0.289 / 0.243 / 53.7</td>
+<td>0.268 / 0.223 / 47.3</td>
+<td>0.316 / 0.277 / 58.8</td>
+</tr>
+<tr>
+<td>clay1200</td>
+<td>0.250 / 0.215 / 63.6</td>
+<td>0.232 / 0.198 / 56.0</td>
+<td>0.272 / 0.243 / 70.8</td>
+</tr>
+<tr>
+<td>rods_6</td>
+<td>0.244 / 0.211 / 53.0</td>
+<td>0.227 / 0.194 / 46.7</td>
+<td>0.266 / 0.238 / 58.2</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Yes. All feasible catalogue designs of tier B (hybrid and steel, wood fibre and straw) were re-ranked for 256 sampled material sets. The published design is the lightest in <strong>every</strong> set
+  and has the lowest U alone in 94 %; in the other 6 % the same design with straw wins. The average gap in U to the best design is 0.0003.</li>
+<li>With masonry the response surface prefers longer or wider legs, but 3D FE shows no gain (0.2126 against 0.2125): a tie inside the fit error.</li>
+<li>6 mm rods would save 0.002 in U and 0.1 kg; the structure package rejects them, not this study.</li>
+<li>The structural limits were kept fixed. If they move with the clay strength, see the structural sensitivity.</li>
+</ul>
+<h2 id="winter-condensate-glaser">Winter condensate (Glaser)</h2>
+<p><img loading="lazy" alt="moisture" src="bilder/sens_thermal_moisture.png" /></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>variant</th>
+<th>condensate published climate kg/m²</th>
+<th>median (5 to 95 %)</th>
+<th>P(&gt; 1.0 kg/m² or not dry)</th>
+<th>with 38 cm masonry</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR brief, steel</td>
+<td>0.84</td>
+<td>0.70 (0.00 to 2.34)</td>
+<td>37 %</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>HY hybrid</td>
+<td>1.29</td>
+<td>1.10 (0.00 to 3.20)</td>
+<td>54 %</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>ST I-joists</td>
+<td>1.29</td>
+<td>1.10 (0.00 to 3.20)</td>
+<td>54 %</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>DP board</td>
+<td>0.68</td>
+<td>0.36 (0.00 to 1.68)</td>
+<td>20 %</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>F1 thread, wood fibre</td>
+<td>1.29</td>
+<td>1.09 (0.00 to 3.19)</td>
+<td>54 %</td>
+<td>0 %</td>
+</tr>
+<tr>
+<td>F2 thread, air leaves</td>
+<td>1.33</td>
+<td>0.00 (0.00 to 1.27)</td>
+<td>6 %</td>
+<td>0 %</td>
+</tr>
+</tbody>
+</table></div>
+<p>Climate sampled: -10 to 0 °C outside, 38 to 60 % humidity inside, 60 to 110 days (own assumption). Limit 1.0 kg/m². Outside temperature and indoor humidity dominate, then the vapour resistance of the insulation.
+In front of masonry the limit is never exceeded. Alone, every variant can exceed it. F2 looks better only because the assumed leaves are tighter (µ 2 to 200); with µ 2 it has 1.33 kg/m².</p>
+<h2 id="method-and-accuracy">Method and accuracy</h2>
+<ol>
+<li>One 3D mesh per variant. K is linear in the conductivities; thickness changes stretch z-slabs (exact: element matrix = s Kxy + Kz / s). Diameters and widths enter as equivalent conductivities.</li>
+<li><strong>Surrogate = reduced basis</strong>: 64 FE fields on Sobol points in a box much wider than the ranges, reduced to 20 modes plus the exact 1D solution. Checked with 32 held-out FE runs per model.
+   New ranges need no new FE training.</li>
+<li>One-at-a-time values are direct 3D FE; elasticities come from the self-adjoint gradient. Monte Carlo: 32768 Sobol points, correlations by a Gaussian copula. Sobol indices: Saltelli/Jansen, 4096 base points.</li>
+<li>Mass is exact and reproduces the published ledgers.</li>
+</ol>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>variant</th>
+<th>nodes alone / masonry</th>
+<th>reduced basis against held-out FE in the wide box, rms / max</th>
+<th>max at the lo/hi points of the real ranges</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR brief, steel</td>
+<td>33462 / 50193</td>
+<td>2e-05 / 7e-05</td>
+<td>2e-05</td>
+</tr>
+<tr>
+<td>HY hybrid</td>
+<td>60190 / 90285</td>
+<td>8e-06 / 2e-05</td>
+<td>6e-06</td>
+</tr>
+<tr>
+<td>ST I-joists</td>
+<td>35100 / 117600</td>
+<td>2e-05 / 6e-05</td>
+<td>6e-06</td>
+</tr>
+<tr>
+<td>DP board</td>
+<td>29328 / 77832</td>
+<td>4e-07 / 2e-06</td>
+<td>3e-07</td>
+</tr>
+<tr>
+<td>F1 thread, wood fibre</td>
+<td>60175 / 91466</td>
+<td>2e-06 / 6e-06</td>
+<td>8e-07</td>
+</tr>
+<tr>
+<td>F2 thread, air leaves</td>
+<td>60175 / 91466</td>
+<td>2e-06 / 6e-06</td>
+<td>1e-06</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>Abaqus 2026 and EdelweissFE/Marmot</strong>: 6 random and 2 extreme sets each for HY and ST. U differs by at most 6e-6 (Abaqus, lumped film) and 2e-12 (Marmot) from the own FE, the reduced basis by 1.1e-5.</li>
+<li><strong>Real geometry instead of mapped geometry</strong> (15 remeshed cases of BR, HY, ST): at most 0.0015, for BR with all tolerances at one end; HY 0.0009, ST 0.0002.</li>
+</ul>
+<p>Rerun after a change of <code>params.json</code> (about 3 min): <code>PYTHONPATH=src .venv/bin/python src/sens_thermal.py &amp;&amp; PYTHONPATH=src .venv/bin/python src/sens_figs.py</code>.
+Only after a change of geometry: <code>src/sens_fe.py</code> first (about 8 min). Checks: <code>sens_thermal.py remesh | solvers | design</code>.</p>
+<h2 id="limitations">Limitations</h2>
+<ul>
+<li>The probabilities are only as good as the ranges, and many of these are judgement. Read them as "robust / open", not as failure rates.</li>
+<li><code>u_woodfibre</code>, <code>dU_gap</code> and <code>dU_joint</code> are one-sided, so the median shifts. Whether moisture is already in 0.038 has to be settled with the data sheet.</li>
+<li>The conductivity of F2 is a formula with an allowance factor; no measurement exists. One hot-box or plate test would remove most of its spread.</li>
+<li>Settlement of loose fibre, convection in the insulation, contact resistances and the edges of the facade are not included. The ladder frame counts as 25 to 100 % solid steel (published: 100 %).</li>
+<li>The mapping of dimensions was not remeshed for DP, F1 and F2 (thicknesses are exact; only screws, dowels and thread area are mapped). Solver checks cover HY and ST only.</li>
+<li>Glaser is 1D and without capillary transport; the masonry thickness is a scenario, not a random value.</li>
+</ul>
+<h2 id="format-of-resultssensthermaljson-for-the-web-page">Format of <code>results/sens/thermal.json</code> (for the web page)</h2>
+<p>SI units everywhere (m, W/(mK), kg/m³, W/(m²K), kg; condensate kg/m²).</p>
+<ul>
+<li><code>params_source</code>: file, git blob and commit of <code>params.json</code> that was used, and the ids that come from <code>EXTRA</code> in <code>src/sens_thermal.py</code> instead (own assumptions).</li>
+<li><code>params[id]</code>: label_de, unit, base, lo, hi (5 / 95 % quantile), dist, clip, kind (<code>epistemic</code> = not known, could be measured; <code>aleatory</code> = scatter), variants, affects.</li>
+<li><code>variants[BR|HY|ST|DP|F1|F2]</code></li>
+<li><code>.alone</code>, <code>.masonry</code> (38 cm): <code>U_base</code> (published point), <code>mean sd p5 p25 p50 p75 p95</code>, <code>P(U&lt;=0.20)</code>, <code>P(U&lt;=0.25)</code>, <code>hist {start, step, share[]}</code>,
+    <code>tornado[] {id, label_de, kind, base, lo, hi, U_lo, U_hi, swing, elasticity, dU_dp}</code> (3D FE, sorted), <code>sobol {sd, index{id: {S1, ST, S1_90, ST_90}}, epistemic_share, epistemic_total}</code>,
+    <code>moisture {base, p5.., P_condensate, P_above_0_5, P_above_1_0, P_not_dry_in_summer, P_fail, drivers{id: rank correlation}}</code>, <code>surrogate_error</code>,
+    <code>shift_base_to_median {U_base, U_all_medians, single{id: dU}}</code>, <code>scenarios{name: quantiles, P}</code> (the same sample without extra moisture / dry, no gaps, no joints);
+    <code>.masonry</code> also has <code>P(U&lt;=0.20) by masonry thickness {t: P}</code>.</li>
+<li><code>.mass</code>: <code>base</code>, <code>mean..p95</code>, <code>hist</code>, <code>tornado[] {.., M_lo, M_hi}</code>, <code>sobol</code>.</li>
+<li><code>ranking["U alone" | "U masonry" | "mass"]</code>: <code>order</code>, <code>P_rank[i][k]</code> = probability that variant i is on place k+1, <code>pairwise[i][j]</code> = P(i smaller than j), <code>base_order</code>, <code>P_base_order</code>.</li>
+<li><code>needed_HY</code>: insulation zone thickness or conductivity for U &lt;= 0.20 with 50, 80, 95 %.</li>
+<li><code>remesh</code>, <code>solvers</code>, <code>design</code>: checks (real geometry, Abaqus and EdelweissFE, optimiser).</li>
+<li><code>surrogate</code>: data for the live model. <code>import {thermalModel} from './thermal_model.mjs'</code>, then
+  <code>thermalModel(J.surrogate, 'HY', 1, {lam_woodfibre: 0.036, t_brick: 0.51})</code> returns <code>{U, U1D, mass: {total, ...}}</code>. Missing parameters take <code>surrogate.base</code>
+  (the published values). <code>surrogate.test_points[] {variant, masonry, params, U, U1D, mass, U_full_basis}</code>: 20 points that the page must reproduce.</li>
+</ul></main></div></body></html>

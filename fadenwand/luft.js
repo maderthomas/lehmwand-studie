@@ -1,0 +1,28 @@
+/* one air gap: three heat paths. Same formula as src/faden.py leaf_core(): f = 2 % straw contact, 10 % surcharge, 278 K */
+import { $, N, mk, css, calm, watch } from './u.js';
+{ const cv = $('#gap'), g = cv.getContext('2d'); let foil = true, W = 0, Hh = 0, P = [], R = [], S = [], col = {}, t0 = 0;
+  const F = .02, part = (d, e) => { const m = d / 1e3, ha = Math.max(1.25, .025 / m), hr = 4 * 5.67e-8 * 278 ** 3 / (1 / e + 1 / .9 - 1); return { air: (1 - F) * m * ha, rad: (1 - F) * m * hr, straw: F * .08 }; };
+  const d = () => +$('#gW').value / 10, geo = () => { const s = Math.min(15.5, (W - 90) / 30), w = d() * s, x = W / 2 - w / 2; return { s, w, x, r: w / 2, y: Math.max(Hh - 14 - Math.max(w / 2, 10), Hh * .56 + w / 2) }; };
+  const seed = () => { const n = Math.round(16 + d() * 3.4); P = Array.from({ length: n }, () => ({ u: Math.random(), v: Math.random(), a: Math.random() * 6.3 })); R = Array.from({ length: 6 }, (_, i) => ({ u: -i / 6, v: (i + .5) / 6, back: 0, hit: 0, i })); S = Array.from({ length: 5 }, (_, i) => i / 5); };
+  const draw = dt => { const { w, x, r, y } = geo(), top = 12, bot = y - r - 14; g.clearRect(0, 0, W, Hh);
+    g.fillStyle = col.warm; g.globalAlpha = .2; g.fillRect(0, 0, x, Hh); g.globalAlpha = .13; g.fillStyle = col.cold; g.fillRect(x + w, 0, W - x - w, Hh); g.globalAlpha = 1;
+    g.fillStyle = col.ink; g.fillRect(x - 4, 0, 4, Hh); g.fillRect(x + w, 0, 4, Hh); if (foil) { g.fillStyle = col.foil; g.fillRect(x + w - 4, 0, 4, Hh); }
+    /* air: jiggling molecules, warm ones on the warm side */
+    for (const p of P) { p.a += (Math.random() - .5) * 1.6; p.u += Math.cos(p.a) * dt * 14 / w; p.v += Math.sin(p.a) * dt * 14 / (bot - top); if (p.u < 0 || p.u > 1) { p.u = Math.max(0, Math.min(1, p.u)); p.a = Math.PI - p.a; } if (p.v < 0 || p.v > 1) { p.v = Math.max(0, Math.min(1, p.v)); p.a = -p.a; }
+      const X = x + 5 + p.u * (w - 12), j = (1 - p.u) * 1.6; g.fillStyle = p.u < .5 ? col.warm : col.cold; g.beginPath(); g.arc(X + (Math.random() - .5) * j, top + p.v * (bot - top) + (Math.random() - .5) * j, 3, 0, 7); g.fill(); }
+    /* radiation: waves from the warm leaf; the metal layer (eps 0.05) sends 19 of 20 back */
+    g.lineWidth = 2.5; for (const q of R) { q.u += dt * .55 * (q.back ? -1 : 1); const pass = foil ? q.hit % 20 === 19 : true, Y = top + q.v * (bot - top); if (!q.back && q.u >= 1 && !pass) { q.back = 1; } if (q.u >= 1.35 || (q.back && q.u <= 0)) { q.u = -.15; q.back = 0; q.hit = q.hit + 1 + q.i; }
+      if (q.u > 0) { const len = 46, X = x + q.u * w; g.strokeStyle = col.hot; g.globalAlpha = q.back ? .75 : 1; g.beginPath(); for (let k = 0; k <= 16; k++) { const xx = X - (q.back ? -1 : 1) * k * len / 16; if (xx < x || (q.u <= 1 && xx > x + w)) continue; const yy = Y + Math.sin(k * 1.2) * 5; k && g.lineTo(xx, yy); k || g.moveTo(xx, yy); } g.stroke(); g.globalAlpha = 1; } }
+    /* straw: ring that touches both leaves, heat creeps along the wall */
+    g.strokeStyle = col.straw; const lw = Math.max(3, w * .06), rr = Math.max(3, r - lw / 2); g.lineWidth = lw; g.beginPath(); g.arc(x + w / 2, y, rr, 0, 7); g.stroke(); g.fillStyle = col.hot; S = S.map(s => (s + dt * .16) % 1); for (const s of S) for (const m of [1, -1]) { const a = Math.PI * (1 + m * s); g.beginPath(); g.arc(x + w / 2 + Math.cos(a) * rr, y + Math.sin(a) * rr, 3.4, 0, 7); g.fill(); }
+    if (d() >= 20) { t0 += dt; g.strokeStyle = col.warm; g.lineWidth = 3; g.setLineDash([12, 9]); g.lineDashOffset = -t0 * 40; g.beginPath(); g.ellipse(x + w / 2, (top + bot) / 2, w * .3, (bot - top) * .42, 0, Math.PI * 2, 0, true); g.stroke(); g.setLineDash([]); } };
+  const calc = () => { const e = foil ? .05 : .9, q = part(d(), e), s = q.air + q.rad + q.straw, z = v => N(v * 1e3, 1), n = v => N(v / s * 100, 0) + ' %';
+    $('#gWo').textContent = `${N(d(), 1)} mm, das wären ${N(147 / d(), 0)} Schichten in 147 mm`; $('#gBars').innerHTML = mk('Leitung durch die Luft', q.air, .075, n(q.air), 0) + mk('Wärmestrahlung', q.rad, .075, n(q.rad), 1) + mk('Halme als Brücke', q.straw, .075, n(q.straw), 0);
+    $('#gL').textContent = N(1.1 * s, 3); $('#gT').textContent = 'W/mK mit 10 % Sicherheitszuschlag. Holzfaser hat 0,038. ' + (d() >= 20 ? 'Ab 20 mm zählt die Formel zusätzlich Luftumwälzung mit: Mehr Dicke bringt dem einzelnen Spalt dann kaum noch etwas.' : 'Der Spalt ist so schmal, dass die Luft praktisch steht.');
+    document.querySelectorAll('#foil button').forEach(b => b.setAttribute('aria-pressed', (b.dataset.f === '1') === foil)); if (calm) draw(0); };
+  const size = () => { W = cv.clientWidth; Hh = cv.clientHeight; const q = Math.min(2, devicePixelRatio); cv.width = W * q; cv.height = Hh * q; g.setTransform(q, 0, 0, q, 0, 0); draw(0); };
+  const paint = () => { const el = cv.parentElement; col = { ink: css(el, '--ink'), warm: css(el, '--warm'), cold: css(el, '--cold'), hot: css(el, '--hot'), foil: css(el, '--foil'), straw: css(el, '--straw') }; };
+  paint(); seed(); calc(); const gapRO = new ResizeObserver(size); gapRO.observe(cv); if (calm) R.forEach((r, i) => { r.u = .5; }); const see = watch(cv);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paint); const themeMO = new MutationObserver(paint); themeMO.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  $('#gW').oninput = () => { seed(); if (calm) R.forEach(r => { r.u = .5; }); calc(); }; $('#foil').onclick = e => { if (e.target.dataset.f) { foil = e.target.dataset.f === '1'; calc(); } };
+  if (!calm) { let l = 0; const tick = t => { requestAnimationFrame(tick); const dt = Math.min(.05, (t - l) / 1e3); l = t; if (see()) draw(dt); }; requestAnimationFrame(tick); } }

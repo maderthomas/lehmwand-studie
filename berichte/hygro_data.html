@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Moisture: material and climate data</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="../fonts/barlow.css"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="report.css"></head><body><style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html" aria-current=page>Berichte</a></nav><div class="doc"><nav aria-label="Reports"><a href="solvers.html">Heat: Abaqus, EdelweissFE/Marmot, own FE</a><a href="hygro_solvers.html">Moisture: codes compared</a><a href="hygro.html">Moisture: results and hand calculations</a><a href="hygro_data.html" aria-current=page>Moisture: material and climate data</a><a href="structure.html">Structure and buildability</a><a href="optimizer.html">Optimiser</a><a href="neu.html">New variants for one worker</a><a href="verify2.html">Checks of the alternatives</a><a href="fadenwand.html">Thread wall</a><a href="sensitivity_params.html">Parameter ranges</a><a href="sensitivity_thermal.html">Sensitivity: heat</a><a href="sensitivity_structure.html">Sensitivity: structure</a></nav><main><p class="small">Working report. Scripts named here (src/…) and raw runs (runs/…) are not part of this site. Codes of the walls: BR brief steel, HY hybrid, ST I-joist, KL cross battens, DP wood-fibre board, F1/F2 thread wall, STL I-joist with clay shingles, N1 to N4 further variants.</p><h1 id="hygro_data-moisture-properties-vienna-climate-criteria">hygro_data: moisture properties, Vienna climate, criteria</h1>
+<p>Code <code>src/hygro_data.py</code>, data <code>results/hygro/materials.json</code>, <code>climate_vienna.json</code>, <code>clay_mu.json</code>, plots <code>isotherms.png</code>, <code>climate_vienna.png</code>.
+<code>PYTHONPATH=src .venv/bin/python src/hygro_data.py build check check_climate check_suction clay_mu plot</code></p>
+<h2 id="read-this-first">Read this first</h2>
+<ul>
+<li><strong>The vapour resistance of the clay plaster is the most important uncertain value.</strong> The repo uses mu 8 (norm). Cup tests on two earth plasters and one clay body gave <strong>10.2, 18.5 and 16.7</strong> (AUGC, TU Wien).
+  Steady Glaser, element alone: F1 1.29 -&gt; 1.96 kg/m2, <strong>DP 0.68 -&gt; 1.15 (mu 13) -&gt; 1.37, so DP no longer passes</strong>. With 38 cm brick still no condensate, but the highest rh rises from 0.85 to 0.93 (<code>clay_mu.json</code>). Run level <code>hi</code> or mu 18.5 as a variant, and measure it.</li>
+<li>Best documented: spruce, straw, wood fibre (isotherm), hemp, cork, clay plaster (isotherm, one Aw), brick. Weak: reed, hardboard, light clay 800, cattail board, clay board, straw board, leaves of F2.</li>
+<li>wf of the fibre mats is not a measured capillary value. Results with liquid water in the mats are orders of magnitude only.</li>
+<li>The MASEA database of Fraunhofer IBP was <strong>not</strong> used: its terms allow personal use only and ask for written permission before data are passed on. The user could ask for it.</li>
+</ul>
+<h2 id="model">Model</h2>
+<ul>
+<li>Storage: BSB up to about 95 % rh plus a capillary term up to wf: w = Vm C k phi / ((1 - k phi)(1 + (C-1) k phi)) + (wf - BSB(1)) phi^300. The exponent 300 (pores that empty at about 0.45 MPa) is assumed.</li>
+<li>Liquid: Kuenzel 1995, eq. 24: D_w = 3.8 (Aw/wf)^2 1000^(w/wf - 1), and D_phi = D_w dw/dphi. <strong>Switched on smoothly between 80 and 95 % rh</strong>: extended to dry brick the formula gives 7 times the vapour flow at 80 % rh,
+  while cup tests show 19 % more flow in the wet cup (clay brick mu 9.5 dry, 8.0 wet). So mu stays constant and nothing is counted twice. Without rain use <code>redistribution=True</code> (D_w / 10, assumed).</li>
+<li>Conductivity: lam = lam_repo exp(b (X - X_ref)). X_ref is the moisture at the climate for which the repo value is defined: 80 % rh for design values, 50 % for straw (lambda_D(23,50)). So the repo value comes back at that climate
+  and the moisture is not counted twice. Do not combine it with the moisture factors of <code>sens_thermal.py</code>. Capped at an assumed wet value.</li>
+<li>Levels <code>lo</code> / <code>base</code> / <code>hi</code> move isotherm, wf, Aw, mu and b <strong>together</strong>. That is a range, not a worst case: for a worst case vary mu on its own.</li>
+<li><code>real=True</code> gives the proposals of <a href="sensitivity_params.html">sensitivity_params</a> (spruce 450 kg/m3, brick 0.70, reed 0.15, dowel along the grain 0.25). The default is the repo base.</li>
+<li>Hysteresis, temperature dependence of the isotherm and salts are left out.</li>
+</ul>
+<h2 id="materials-lo-base-hi">Materials (lo / base / hi)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>name</th>
+<th>rho kg/m3</th>
+<th>lambda W/mK</th>
+<th>mu</th>
+<th>w at 80 % kg/m3</th>
+<th>wf kg/m3</th>
+<th>Aw kg/(m2 s^0.5)</th>
+<th>status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fine_plaster</code></td>
+<td>1800</td>
+<td>0.910</td>
+<td>5 / 8 / 18</td>
+<td>16 / 26 / 52</td>
+<td>180 / 250 / 330</td>
+<td>0.03 / 0.07 / 0.1</td>
+<td>sorption measured, mu norm, wf derived, Aw measured</td>
+</tr>
+<tr>
+<td><code>clay800</code></td>
+<td>800</td>
+<td>0.250</td>
+<td>3 / 5 / 10</td>
+<td>13 / 23 / 40</td>
+<td>200 / 300 / 450</td>
+<td>0.02 / 0.05 / 0.1</td>
+<td>sorption derived, mu norm, wf assumed, Aw assumed</td>
+</tr>
+<tr>
+<td><code>reed</code></td>
+<td>155</td>
+<td>0.065</td>
+<td>1 / 2 / 5</td>
+<td>17 / 24 / 31</td>
+<td>100 / 200 / 400</td>
+<td>0.001 / 0.005 / 0.015</td>
+<td>sorption assumed, mu datasheet, wf assumed, Aw assumed</td>
+</tr>
+<tr>
+<td><code>woodfibre</code></td>
+<td>60</td>
+<td>0.038</td>
+<td>1 / 2 / 3</td>
+<td>5.8 / 8.3 / 10</td>
+<td>150 / 300 / 600</td>
+<td>0.0005 / 0.003 / 0.03</td>
+<td>sorption measured, mu datasheet, wf assumed, Aw assumed</td>
+</tr>
+<tr>
+<td><code>wf_board</code></td>
+<td>130</td>
+<td>0.043</td>
+<td>2 / 3 / 5</td>
+<td>13 / 15 / 20</td>
+<td>250 / 400 / 700</td>
+<td>0.001 / 0.003 / 0.0035</td>
+<td>sorption measured, mu datasheet, wf assumed, Aw derived</td>
+</tr>
+<tr>
+<td><code>straw</code></td>
+<td>100</td>
+<td>0.040</td>
+<td>1 / 3.4 / 3.4</td>
+<td>13 / 15 / 19</td>
+<td>150 / 200 / 400</td>
+<td>0.005 / 0.015 / 0.018</td>
+<td>sorption datasheet, mu datasheet, wf measured, Aw measured</td>
+</tr>
+<tr>
+<td><code>spruce</code></td>
+<td>680</td>
+<td>0.110</td>
+<td>20 / 50 / 200</td>
+<td>100 / 110 / 120</td>
+<td>400 / 500 / 600</td>
+<td>0.001 / 0.0016 / 0.0018</td>
+<td>sorption measured, mu norm, wf assumed, Aw measured</td>
+</tr>
+<tr>
+<td><code>spruce_along</code></td>
+<td>680</td>
+<td>0.110</td>
+<td>2 / 4 / 10</td>
+<td>100 / 110 / 120</td>
+<td>400 / 500 / 600</td>
+<td>0.0095 / 0.01 / 0.02</td>
+<td>sorption measured, mu derived, wf assumed, Aw measured</td>
+</tr>
+<tr>
+<td><code>hardboard</code></td>
+<td>900</td>
+<td>0.140</td>
+<td>30 / 50 / 100</td>
+<td>61 / 110 / 99</td>
+<td>300 / 400 / 500</td>
+<td>0.0005 / 0.002 / 0.005</td>
+<td>sorption assumed, mu assumed, wf assumed, Aw assumed</td>
+</tr>
+<tr>
+<td><code>brick</code></td>
+<td>1400</td>
+<td>0.580</td>
+<td>5 / 8 / 16</td>
+<td>2.8 / 9.3 / 23</td>
+<td>200 / 310 / 440</td>
+<td>0.12 / 0.5 / 0.79</td>
+<td>sorption assumed, mu norm, wf measured, Aw measured</td>
+</tr>
+<tr>
+<td><code>lime_plaster</code></td>
+<td>1600</td>
+<td>0.700</td>
+<td>6.4 / 7.3 / 15</td>
+<td>9.2 / 18 / 33</td>
+<td>200 / 250 / 330</td>
+<td>0.03 / 0.08 / 0.15</td>
+<td>sorption assumed, mu measured, wf assumed, Aw assumed</td>
+</tr>
+<tr>
+<td><code>reed_board</code></td>
+<td>155</td>
+<td>0.061</td>
+<td>2 / 3 / 5</td>
+<td>17 / 24 / 31</td>
+<td>100 / 200 / 400</td>
+<td>0.001 / 0.005 / 0.015</td>
+<td>sorption assumed, mu datasheet, wf assumed, Aw assumed</td>
+</tr>
+<tr>
+<td><code>hemp_mat</code></td>
+<td>39</td>
+<td>0.039</td>
+<td>1.1 / 2 / 2.7</td>
+<td>3.8 / 4.2 / 6.4</td>
+<td>100 / 200 / 400</td>
+<td>0.005 / 0.029 / 0.041</td>
+<td>sorption measured, mu measured, wf assumed, Aw measured</td>
+</tr>
+<tr>
+<td><code>flax_mat</code></td>
+<td>35</td>
+<td>0.040</td>
+<td>1 / 2 / 3</td>
+<td>3 / 3.8 / 5.7</td>
+<td>100 / 200 / 400</td>
+<td>0.005 / 0.029 / 0.041</td>
+<td>sorption assumed, mu assumed, wf assumed, Aw assumed</td>
+</tr>
+<tr>
+<td><code>cork_board</code></td>
+<td>110</td>
+<td>0.039</td>
+<td>5 / 20 / 55</td>
+<td>3 / 3.7 / 4.8</td>
+<td>50 / 80 / 100</td>
+<td>0.001 / 0.0014 / 0.002</td>
+<td>sorption measured, mu datasheet, wf measured, Aw measured</td>
+</tr>
+<tr>
+<td><code>typha_board</code></td>
+<td>270</td>
+<td>0.055</td>
+<td>5 / 10 / 30</td>
+<td>25 / 42 / 50</td>
+<td>150 / 300 / 500</td>
+<td>0.005 / 0.02 / 0.05</td>
+<td>sorption assumed, mu assumed, wf assumed, Aw assumed</td>
+</tr>
+<tr>
+<td><code>typha_loose</code></td>
+<td>85</td>
+<td>0.040</td>
+<td>1 / 2 / 3</td>
+<td>10 / 13 / 16</td>
+<td>100 / 200 / 400</td>
+<td>0.001 / 0.005 / 0.015</td>
+<td>sorption assumed, mu datasheet, wf assumed, Aw assumed</td>
+</tr>
+<tr>
+<td><code>clay_board</code></td>
+<td>700</td>
+<td>0.170</td>
+<td>5 / 10 / 18</td>
+<td>11 / 20 / 28</td>
+<td>200 / 300 / 450</td>
+<td>0.02 / 0.05 / 0.1</td>
+<td>sorption assumed, mu datasheet, wf assumed, Aw assumed</td>
+</tr>
+<tr>
+<td><code>straw_board</code></td>
+<td>380</td>
+<td>0.099</td>
+<td>5 / 10 / 20</td>
+<td>41 / 59 / 70</td>
+<td>200 / 400 / 600</td>
+<td>0.002 / 0.01 / 0.03</td>
+<td>sorption assumed, mu assumed, wf assumed, Aw assumed</td>
+</tr>
+<tr>
+<td><code>aerogel_mat</code></td>
+<td>160</td>
+<td>0.016</td>
+<td>4 / 6 / 11</td>
+<td>0.7 / 1.4 / 2.1</td>
+<td>20 / 50 / 200</td>
+<td>0 / 0.0005 / 0.002</td>
+<td>sorption datasheet, mu derived, wf assumed, Aw assumed</td>
+</tr>
+<tr>
+<td><code>leaf</code></td>
+<td>800</td>
+<td>0.150</td>
+<td>50 / 250 / 800</td>
+<td>63 / 100 / 100</td>
+<td>300 / 400 / 500</td>
+<td>0 / 0 / 0.001</td>
+<td>sorption assumed, mu assumed, wf assumed, Aw assumed</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>clay1800</code> and <code>base_plaster</code> equal <code>fine_plaster</code>; <code>steel</code> and <code>basalt</code> are vapour-tight; <code>airgap</code> + <code>leaf</code> make the core of F2 (18 gaps, 18 leaves of s_d 0.05 m). Notes on each material are in the JSON.</p>
+<h2 id="layers">Layers</h2>
+<p><code>stack(variant, scope, path)</code>, outside to inside, for BR HY ST KL DP F1 F2. Extra paths: ST and KL <code>lath</code>, <code>timber</code> (crossing of lath and joist or batten), <code>cleat</code> (lath, insulation, 35 mm timber instead of clay); F1 and F2 <code>dowel</code>.
+Steel and basalt parts have no 1D path: use the 3D case. Checked: every stack is 200 mm thick (+ 380 mm brick) and equals <code>verify2_heat.layers</code>.</p>
+<h2 id="climate">Climate</h2>
+<ul>
+<li><strong>Measured hourly data, Wien Hohe Warte, 2015 to 2024</strong>: GeoSphere Austria, "Messstationen Stundendaten v2", doi 10.60669/9bdm-yq93, <strong>CC BY 4.0, name GeoSphere Austria wherever results are shown</strong>. The request names only the station and the period. (Open-Meteo and PVGIS were tried first with the city coordinates; not used.)
+  Download per year: <code>https://dataset.api.hub.geosphere.at/v1/station/historical/klima-v2-1h?parameters=tl,rf,rr,ff,dd,cglo,p&amp;station_ids=105&amp;start=2019-01-01T00:00&amp;end=2019-12-31T23:00&amp;output_format=csv</code> as <code>hw2019.csv</code>, then <code>hygro_data.py climate &lt;folder&gt;</code>.</li>
+<li>Three real years: <code>normal</code> = <strong>2019</strong> (closest to the ten-year mean), <code>cold</code> = 2017 (Dec to Feb 1.1 C, minimum -12.4 C), <code>wet</code> = 2024 (835 mm; W wall 240 instead of 174 kg/m2). Gaps are filled linearly (at most 133 values per year, in 2020).</li>
+<li><code>climate(year, orientation, load, shelter)</code> gives hourly arrays, also under the names <code>src/hygro.py</code> uses.</li>
+<li>Driving rain, free field: 2/9 v r^(8/9) cos(angle) (ISO 15927-3, formula from memory; 0.2 v r cos differs by up to 18 %). On the wall x 0.5 (0.1 instead of 0.2 s/m, IRB report T 3351, abstract read; range 0.25 to 1.0 assumed), x 0.7 stays on the wall (WUFI manual).
+  Usable rain in 2019: <strong>W 174, NW 175</strong>, SW 84, N 80, NE 19, E 10, SE 9, S 9 kg/m2. Rain below 0 C is left out as snow. The wind at the station may be measured higher than 10 m above ground (not checked): then the rain is overestimated.</li>
+<li>Radiation on the wall: Erbs split of diffuse light, isotropic sky, ground 0.2 (assumed models). The time stamp (value of the past hour, UTC) is confirmed by the centre of sunny days. Long-wave radiation to the sky is missing, so clear nights are too warm at the surface.</li>
+<li>Room: EN 15026 annex C from the daily mean: 20 to 25 C, rh 30 to 60 % (normal), 40 to 70 % (high); values read in the WUFI Pro manual, not in the standard.</li>
+<li><code>monthly('class3')</code>: EN ISO 13788 months from ten-year means, humidity classes 1 to 4 from memory, to be verified; room fixed at 20 C also in summer.</li>
+</ul>
+<h2 id="criteria">Criteria</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>limit</th>
+<th>origin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>timber_solid</td>
+<td>u &lt;= 20 mass-%</td>
+<td>norm DIN 68800 (quoted in WUFI Leitfaden 2025 and Bauphysik-Kalender 2022, both read)</td>
+</tr>
+<tr>
+<td>timber_board</td>
+<td>u &lt;= 18 mass-%</td>
+<td>norm DIN 68800, same sources</td>
+</tr>
+<tr>
+<td>timber_rot</td>
+<td>phi &lt;= 0.95 at 0 C falling linearly to 0.86 at 30 C, daily mean, worst 10 mm</td>
+<td>WTA 6-8, quoted in WUFI Leitfaden 2025 (read)</td>
+</tr>
+<tr>
+<td>wf_etics</td>
+<td>wood fibre board behind plaster: up to 80 mass-% in winter of year 1 to 2, from year 3 WTA curve on a 10-day mean</td>
+<td>industry agreement in the WUFI wood-fibre ETICS guideline 2024 (read), only for its scope</td>
+</tr>
+<tr>
+<td>mould</td>
+<td>VTT mould index M &lt; 3 inside the build-up, M &lt; 1 on the room surface</td>
+<td>model Ojanen et al. 2010 (read); the thresholds are assumed here</td>
+</tr>
+<tr>
+<td>surface</td>
+<td>phi_si &lt;= 0.80 (monthly mean)</td>
+<td>norm EN ISO 13788 / DIN 4108-2, from memory</td>
+</tr>
+<tr>
+<td>frost</td>
+<td>during frost: w &lt;= 0.30 w_max or phi &lt; 0.95</td>
+<td>WTA 6-5 for materials without proven frost resistance, quoted in WUFI Leitfaden 2025 (read); its use for clay plaster is an assumption</td>
+</tr>
+<tr>
+<td>steel</td>
+<td>phi &lt; 0.80, stage 2: 0.95 at 0 C to 0.80 at 40 C</td>
+<td>WUFI Leitfaden 2025 (read)</td>
+</tr>
+<tr>
+<td>condensate</td>
+<td>Glaser: &lt;= 1.0 kg/m2 (0.5 at non-absorbing layers), dries in summer</td>
+<td>DIN 4108-3, from memory</td>
+</tr>
+</tbody>
+</table></div>
+<p>Functions: <code>wood_limit(T)</code>, <code>mould_index(T, phi, cls, cmat)</code>, <code>frost_cycles(T, w, w_max, phi)</code>. VTT constants come from Ojanen et al. 2010 (table 4, eq. 1 to 10, read: https://web.ornl.gov/sci/buildings/conf-archive/2010%20B11%20papers/104_Ojanen.pdf);
+the table shows typical materials only, so the classes for straw, reed and clay are assigned here. LIM isopleths were not used: no readable numbers were found.
+<strong>There is no frost limit for clay plaster in the sources.</strong> The WTA 6-5 rule (30 % of the maximum water content, or rh below 95 %) was made for masonry behind interior insulation.
+Also read: WUFI Leitfaden Ergebnisbewertung 2025-12, WUFI guideline wood-fibre ETICS 2024-07 (both wufi.de), excerpt of Bauphysik-Kalender 2022.</p>
+<h2 id="checks">Checks</h2>
+<ul>
+<li>BSB against the table points: largest error 4.8 % (clay plaster), including the capillary term. All curves rise steadily and end at wf.</li>
+<li>One-dimensional suction test with the stored D_w: 93 to 98 % of Aw sqrt(t) after one hour (clay, light clay, brick, straw, spruce).</li>
+<li>Wood isotherm recomputed from the Hailwood-Horrobin equation at 20 C.</li>
+<li>Mould index, 12 weeks at 22 C and 97 %: very sensitive 5.5, sensitive 3.6. Not a full validation; Ojanen gives final values of 6 (pine) and 5 (glued spruce).</li>
+</ul>
+<p><img loading="lazy" alt="isotherms" src="bilder/hygro_isotherms.png" />
+<img loading="lazy" alt="climate" src="bilder/hygro_climate_vienna.png" /></p>
+<h2 id="sources">Sources</h2>
+<p>"opened: no" = only a search excerpt, or from memory.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>key</th>
+<th>source</th>
+<th>link</th>
+<th>opened</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>repo</code></td>
+<td>base values of this repository (src/wall.py, src/konventionell.py)</td>
+<td></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>kuenzel</code></td>
+<td>Kuenzel 1995, Simultaneous Heat and Moisture Transport in Building Components, IRB Verlag: eq. 24 (Dws), tables 3, 4, 8</td>
+<td>https://publica-rest.fraunhofer.de/server/api/core/bitstreams/74f34b4c-4876-4a9b-ac87-f7476d48ca60/content</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>mueller</code></td>
+<td>Mueller 2022, thesis TU Wien, clay bodies 1850 kg/m3 (M1): table A.5 adsorption, mu 16.7; quotes Minke (clays 0.6 to 3 %, rye straw 18 % at 80 %, straw light clay 450 twice the clay value)</td>
+<td>https://repositum.tuwien.at/bitstream/20.500.12708/135814/1/</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>augc</code></td>
+<td>Univ. Liege, 31emes Rencontres AUGC 2013: straw bales and two earth plasters (A, total absorption, mu, c)</td>
+<td>https://orbi.uliege.be/bitstream/2268/149714/1/AUGC_2013_AL.pdf</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>ornl</code></td>
+<td>Oak Ridge Nat. Lab. 2024: wood-fibre board 131 and loose fill 78 kg/m3, lambda at 0/50/80 %, moisture content, cup tests</td>
+<td>https://www.osti.gov/servlets/purl/2573421</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>steico</code></td>
+<td>STEICOflex 036 data sheet: mu 2, 60 kg/m3, c 2100</td>
+<td>BH_DOC_1666295.pdf (CLAYTECH repo)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>steicoU</code></td>
+<td>STEICO universal dry and protect dry data sheets: mu 3, c 2100, 180 kg/m3, short-term water absorption &lt;= 1.0 kg/m2 (A &lt;= 0.0034 if 24 h)</td>
+<td>https://cdn.shopify.com/s/files/1/0222/7290/1216/files/STEICO_technical-data-sheet_universal-dry_EUR_en_i.pdf</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>eta</code></td>
+<td>ETA-12/0314 straw: u 7.65 % at 50 %, 15.3 % at 80 %, conversion factor 0.658 between them, mu &lt;= 3.4</td>
+<td>ETA-12-0314_Stroh_de.pdf (CLAYTECH repo)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>hh</code></td>
+<td>Hailwood-Horrobin equation for wood, 20 C (fit to USDA Dry Kiln Operators Manual data), read on Wikipedia</td>
+<td>https://en.wikipedia.org/wiki/Equilibrium_moisture_content</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>pfriem</code></td>
+<td>Pfriem 2011, Drvna Industrija 62(4): spruce Aw 0.615 / 0.088 / 0.108 kg/m2h0.5 along / tangential / radial</td>
+<td>https://hrcak.srce.hr/file/111580</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>brick40</code></td>
+<td>Buildings 2023, 13, 2529, appendix A: 40 historic bricks; used here: the 8 below 1650 kg/m3 (medians mu 8.2, Aw 0.51, capillary saturation 312 kg/m3, lambda 0.62)</td>
+<td>https://www.mdpi.com/2075-5309/13/10/2529</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>latif</code></td>
+<td>Latif et al. 2014 (LJMU), five hemp mats: GAB parameters, mu dry/wet, Aw,24</td>
+<td>https://researchonline.ljmu.ac.uk/id/eprint/3040/1/Hygric%20properties%20revised%20final.pdf</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>fino</code></td>
+<td>Fino et al. 2017, expanded cork 156 kg/m3: moisture storage table, mu 54.6, Aw 0.00143, saturation 80.6 kg/m3</td>
+<td>https://iieta.org/download/file/fid/23757</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>amorim</code></td>
+<td>Amorim expanded insulation corkboard data sheet: 110 kg/m3, 0.039 W/mK, c 1560, MU20</td>
+<td>https://amorimcorksolutions.com/media/10945/tds_expanded-insulation-corkboard_en.pdf</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>typha</code></td>
+<td>typha technik / Fraunhofer IBP sheet: magnesite-bound cattail board 0.048 to 0.060 W/mK, "moderate diffusion openness" (no mu given)</td>
+<td>https://mowi.botanik.uni-greifswald.de (EUKI sheet Typhatechnik Daemmplatte)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>naporo</code></td>
+<td>Naporo blow-in cattail and reed: mu 2, 0.040 W/mK, 80 to 90 kg/m3</td>
+<td>https://www.succow-stiftung.de (EUKI sheet Einblasdaemmung Naporo)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>claytec</code></td>
+<td>Claytec reed board 34.010 (145 kg/m3, 0.065 W/mK, mu 3-5) and clay board D25 (700 kg/m3, 0.13 W/mK, mu 18); Conluto hemp clay board (0.21 W/mK, mu 5/10)</td>
+<td>https://claytec.de</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><code>hiss</code></td>
+<td>Hiss Reet reed board: 155 kg/m3, 0.055 W/mK (approval Z-23.11-2092: 0.061), mu 2</td>
+<td>https://www.succow-stiftung.de</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><code>aerogel</code></td>
+<td>Univ. Debrecen paper on a fibrous aerogel blanket: 0.014 W/mK, c 1000, sorption 1.08 mass-%, permeance 1877 ng/(Pa s m2), porosity 92 %</td>
+<td>https://dea.lib.unideb.hu/bitstreams/4f0867f3-3daa-4649-8e60-3613a1b9ca20/download</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>iso10456</code></td>
+<td>EN ISO 10456 moisture conversion factors (from memory, to be verified): f_u 1.4 wood fibre, f_psi 4 light clay/mortar, 10 clay brick</td>
+<td></td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><code>frandsen</code></td>
+<td>Frandsen et al. 2025, 12 materials; GAB pine 3.90/7.68/0.818</td>
+<td>https://vbn.aau.dk/ws/files/786090471/Open_Access_Article.pdf</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>judge</code></td>
+<td>engineering judgement in this work package, no source</td>
+<td></td>
+<td><strong>no</strong></td>
+</tr>
+</tbody>
+</table></div></main></div></body></html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Wie sicher ist das?</title>
+<meta name="description" content="Sensitivity and uncertainty analysis of six clay facade panels: how sure are heat loss, mass and structural safety when material values are only known as ranges. Move sliders for conductivity, density, wind or anchor strength and see all six variants change, read tornado charts, Monte Carlo distributions against the 0.20 limit, a ranked list of tests to do first and a sourced parameter table. German page, aluminium grey with an orange pointer.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../fonts/geist.css">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/" aria-current=page>Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html">Berichte</a></nav>
+<header class="band">
+  <h1 id="h1">Wie sicher ist das?</h1>
+  <p class="lead" id="lead">Daten werden geladen.</p>
+  <div class="row"><div class="seg" id="qsel" role="group" aria-label="Größe"></div></div>
+  <p class="cap" id="ridgeCap"></p>
+  <div id="ridge" class="plot"></div>
+  <p class="cap" id="ridgeNote"></p>
+  <div id="gov"></div>
+</header>
+<nav class="scroll" aria-label="Abschnitte"><a href="#regler">Regler</a><a href="#einfluss">Was wirkt am stärksten</a><a href="#rang">Rangfolge</a><a href="#messen">Was zuerst messen</a><a href="#hilft">Was hilft</a><a href="#falsch">Fragliche Grundwerte</a><a href="#tabelle">Alle Werte</a></nav>
+<main>
+<section class="band black" id="regler">
+  <h2>Selbst verstellen</h2>
+  <p>Jeder Regler reicht über den Bereich, in dem der Wert realistisch liegt (5 bis 95&nbsp;%). Die Marke darunter zeigt den bisherigen Rechenwert. Alle sechs Wände rechnen sofort mit. „Ungünstig“ stellt jeden Wert so, dass die Wände in Summe schlechter werden. Alles zugleich kommt praktisch nie vor.</p>
+  <div class="live"><div id="out" aria-live="off"></div>
+  <div><div class="row" id="presets"><button type="button" id="reset">Zurücksetzen</button><button type="button" id="bad">Alles ungünstig</button><button type="button" id="good">Alles günstig</button></div>
+  <div id="sl"></div><details id="more"><summary>Alle übrigen Werte</summary><div id="sl2"></div></details></div></div>
+  <p class="cap" id="slNote">„Alles ungünstig“ stellt jeden Wert zugleich an sein schlechtes Ende. Das ist eine Grenze und kein erwarteter Fall. Bei Lehm zieht die Rohdichte die Wärmeleitfähigkeit nach der Tabelle aus DIN 4108-4 mit.</p>
+</section>
+<section class="band" id="einfluss">
+  <h2>Was wirkt am stärksten</h2>
+  <p id="torText"></p>
+  <div class="row"><div class="seg" id="tq" role="group" aria-label="Größe"></div><div class="seg" id="tv" role="group" aria-label="Wand"></div></div>
+  <p class="cap" id="torCap"></p>
+  <div id="tor" class="plot"></div>
+</section>
+<section class="band white" id="rang">
+  <h2>Hält die Rangfolge?</h2>
+  <p id="rangText"></p>
+  <div class="row"><div class="seg" id="rq" role="group" aria-label="Größe"></div></div>
+  <p class="cap">Wie oft ist die Wand in der Zeile besser als die in der Spalte, wenn beide mit denselben Zufallswerten rechnen (in %).</p>
+  <div class="scroll"><table class="mat" id="mat"></table></div>
+</section>
+<section class="band" id="messen">
+  <h2>Was zuerst messen</h2>
+  <p id="mesText"></p>
+  <div class="row"><div class="seg" id="mq" role="group" aria-label="Reihung"></div></div>
+  <div id="tests"></div>
+  <h3 class="sub">Was der Versuch zeigen muss</h3>
+  <p>„Gerade genug“ heißt: Der Nachweis geht auf, wenn alles andere beim bisherigen Wert bleibt. „Sicheres Ziel“ heißt: Er geht auch in 95&nbsp;% der Fälle auf, in denen alle anderen Werte streuen. Alle Kräfte sind Bemessungswerte.</p>
+  <div class="wrap"><table class="stack" id="goal"><thead><tr><th>Versuch</th><th>Gilt für</th><th>Bisher</th><th>Gerade genug</th><th>Sicheres Ziel</th></tr></thead><tbody></tbody></table></div>
+</section>
+<section class="band white" id="hilft">
+  <h2>Was am meisten hilft</h2>
+  <p>Für jede Wand die wirksamste gerechnete Änderung. Der Anteil gibt an, wie viele Fälle danach alle Nachweise einhalten.</p>
+  <div id="help"></div>
+</section>
+<section class="band" id="falsch">
+  <h2>Fragliche Grundwerte</h2>
+  <p>Beim Nachprüfen lagen einige bisherige Rechenwerte außerhalb oder am Rand dessen, was realistisch ist. Der Code rechnet noch mit den alten Werten.</p>
+  <div class="wrap"><table class="stack" id="wrong"><thead><tr><th>Wert</th><th>Bisher</th><th>Realistisch</th><th>Vorschlag</th><th>Warum</th></tr></thead><tbody></tbody></table></div>
+</section>
+<section class="band white" id="tabelle">
+  <h2>Alle Werte und ihre Quellen</h2>
+  <p id="tabText"></p>
+  <div class="row"><label for="find">Suchen<input id="find" type="search" placeholder="z. B. Ziegel"></label><label class="chk" for="onlyJ"><input id="onlyJ" type="checkbox">Nur Einschätzungen</label></div>
+  <div class="wrap"><table class="stack" id="par"><thead><tr><th>Wert</th><th>Bisher</th><th>Realistisch</th><th>Beleg</th><th>Quelle</th></tr></thead><tbody></tbody></table></div>
+</section>
+</main>
+<footer class="band black"><p id="foot"></p></footer>
+<div id="tip" role="status" hidden></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

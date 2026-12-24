@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lehmwände im Vergleich</title>
+<meta name="description" content="Interactive comparison of nine ways to build a clay facade element: steel, basalt hybrid, timber I-joists, three walls with ventilated clay shingles, wood-fibre board and two thread-wound walls. Switch, cut and pull apart 3D models side by side, compare weight, U-value, moisture in rain and the heaviest part one person lifts, and weight your own wishes to rank them. German page on a cobalt blue ground. Also: variant study, decision matrix, wall configurator.">
+<link rel="icon" href="data:,">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../fonts/barlow.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/controls/OrbitControls.js":"../lib/OrbitControls.js","three/addons/environments/RoomEnvironment.js":"../lib/RoomEnvironment.js"}}</script>
+</head>
+<body>
+<style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/" aria-current=page>Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html">Berichte</a></nav>
+<header class="band blue hero">
+  <div class="head"><h1>Neun Wege, dieselbe Lehmwand zu bauen</h1>
+  <p>Alle Elemente sind 1250 × 600 × 200 mm groß und tragen außen 15 mm Lehm, als Putz oder als Schindeln mit Luftspalt dahinter. Zuerst bauen würde ich den <b>Stegträger mit Lehmschindeln</b>: Seine Dämmung bleibt auch im Regen trocken, und eine Person kann ihn allein aufbauen.</p></div>
+  <div class="seg" id="pickA" role="group" aria-label="Variante"></div>
+  <div class="top">
+    <div class="rig"><div id="hero" class="stage"><p class="wait">3D-Modell wird aufgebaut</p></div><div class="names" id="names"></div></div>
+    <div class="side">
+      <div id="facts" aria-live="polite"></div>
+      <div class="ctl">
+        <label for="cut">Aufschneiden<input id="cut" type="range" min="0" max="100" value="62"></label>
+        <label for="exp">Auseinanderziehen<input id="exp" type="range" min="0" max="100" value="42"></label>
+        <label for="pickB">Daneben stellen<select id="pickB"></select></label>
+      </div>
+    </div>
+  </div>
+</header>
+
+<nav class="scroll links" aria-label="Abschnitte"><a href="#masse">Gewicht und Dämmung</a><a href="#regen">Regen und eine Person</a><a href="#tabelle">Tabelle</a><a href="#holz">Stegträger, verputzt</a><a href="#platte">Holzfaserplatte</a><a href="#rangliste">Rangliste</a><a href="#empfehlung">Empfehlung</a></nav>
+
+<section class="band" id="masse"><h2>Keine Variante erreicht 0,20 verlässlich</h2>
+  <p id="hit"></p>
+  <div class="chart"><svg id="chart" role="img" aria-label="U-Wert und Masse aller Varianten mit Streubereich, Zahlen in der Tabelle darunter"></svg><div id="tip" hidden></div></div>
+  <p class="small" id="chartnote"></p>
+</section>
+
+<section class="band" id="regen" style="padding-top:0"><h2>Zwei Fragen, an denen die älteren Wände scheitern</h2>
+  <div class="split2">
+    <div><h3>Bleibt die Dämmung trocken?</h3><p id="rainlead"></p><div class="bars" id="rain"></div><p class="small" id="rainnote"></p></div>
+    <div><h3>Was muss man auf einmal heben?</h3><p id="liftlead"></p><div class="bars" id="lift"></div><p class="small" id="liftnote"></p></div>
+  </div>
+</section>
+
+<section class="band tint" id="tabelle"><h2>Alle Werte im Vergleich</h2>
+  <p class="phone">Auf dem Handy stehen zwei Varianten nebeneinander. Wählen Sie, welche.</p>
+  <div class="two phone"><label for="tA">Links<select id="tA"></select></label><label for="tB">Rechts<select id="tB"></select></label></div>
+  <div class="scroll"><table id="tab"></table></div>
+  <div class="notes" id="tabnotes"></div>
+</section>
+
+<section class="band" id="bau">
+  <div class="split">
+    <div class="rig2"><div id="asm" class="stage"><p class="wait">3D-Modell wird aufgebaut</p></div>
+      <div class="stepper"><button type="button" id="prev">Zurück</button><div id="dots" role="group" aria-label="Bauschritte"></div><button type="button" id="next" class="go">Weiter</button></div></div>
+    <div><h2>Schritt für Schritt</h2>
+      <div class="seg" id="pickS" role="group" aria-label="Bauweise"><button type="button" data-v="ST" aria-pressed="true">Stegträger, verputzt</button><button type="button" data-v="DP" aria-pressed="false">Holzfaserplatte</button></div>
+      <ol id="steps"></ol><p>Wie eine Person den Stegträger mit Lehmschindeln baut, zeigt ein eigener Film: <a class="nl">Eine Person baut die Wand</a>.</p></div>
+  </div>
+</section>
+
+<section class="band blue" id="holz"><h2>Der verputzte Stegträger: normale Zimmererarbeit</h2>
+  <div class="three">
+    <div><h3>So trägt er</h3><p>Zwei senkrechte Stegträger tragen die Last. Ihr Steg ist nur 8 mm dünn und leitet deshalb wenig Wärme. Außen liegen fünf waagrechte Latten, darauf die Schilfmatte als Putzträger. Die Holzfaser klemmt dazwischen.</p><p>Aufgehängt wird mit Keilleisten wie ein Küchenschrank: eine schräg gesägte Leiste an der Wand, die Gegenhälfte am Element. Der Schnitt steht 30 Grad zur Wand.</p><p id="lock"></p><p id="cleat"></p></div>
+    <div><h3>Was gerechnet ist</h3><p>Der Putz spannt nur <span data-n="KY:0"></span> cm von Latte zu Latte. Bei Sturmsog sind das <b data-n="ST.plasterMPa:2"></b> MPa Zug, die Grenze liegt bei <span data-n="f_plaster:1"></span>. An jeder Klammer ziehen <span data-n="conn.ST.staples.max_N:0"></span> N (angenommen sind 100), an jeder Schraube der Latten <span data-n="conn.ST.lath_screws.max_N:0"></span> von 400 N. Die Latten biegen sich dabei um <span data-n="checks.ST.lath_mm:2"></span> mm. <span id="stfe"></span></p><p>Stegträger, Schilfputz und Keilleisten werden seit Langem gebaut. Zusammen mit Lehmputz im Freien ist die Kombination nicht erprobt.</p></div>
+    <div><h3>Die Schwachstelle</h3><p>Holz leitet rund dreimal so gut wie Holzfaser. Das kostet: Der Grundwert ist <b data-n="ST.U:3"></b> statt <span data-n="ST.U1D:3"></span> W/m²K ohne Holz. Realistisch sind <b data-n="ST.median.U:3"></b>, mit 38 cm Ziegel <span data-n="ST.median.U38:3"></span>.</p><p id="stmoist"></p><p>Trifft Regen den Putz, steigt der Schimmelindex der Dämmung auf <b data-n="ST.mould.bare.0:1"></b> bis <span data-n="ST.mould.bare.1:1"></span>, ab 3 gilt sie als durchgefallen. Deshalb gibt es die Fassung mit Schindeln und Luftspalt.</p><p id="stanchor"></p><p id="better"></p></div>
+  </div>
+  <p class="aside"><b>Die einfachere Schwester:</b> Wer statt der Stegträger massive Latten kreuzt, spart sich den Zuschnitt, landet aber bei einem Grundwert von U = <span data-n="KL.U:3"></span> und <span data-n="KL.mass:1"></span> kg. Sie ist also schwerer und schlechter gedämmt.</p>
+</section>
+
+<section class="band tint" id="platte"><h2>Die Holzfaserplatte: wie eine Außendämmung</h2>
+  <div class="three">
+    <div><h3>So trägt sie</h3><p>Eine feste Holzfaserplatte (130 kg/m³) ist Dämmung und Putzträger zugleich. Zehn Schraubdübel halten sie an der Mauer. Ihre Teller sitzen 30 mm tief unter Holzfaserstopfen, damit das Metall nicht bis zum Putz reicht.</p><p>Das Gewicht darf nicht an den Schrauben hängen: Allein würden sie sich zu stark biegen (<span data-n="conn.DP.weight_on_screws_only.stress_cantilever_MPa:0"></span> MPa). Die Platte muss deshalb mit der ganzen Rückseite im Lehm sitzen.</p><p>Angesetzt wird nur die rohe Platte. Verputzt wird auf der Baustelle, denn unter fertigem Putz kommt man nicht mehr an die Schrauben.</p></div>
+    <div><h3>Was gerechnet ist</h3><p>Jeder Dübel zieht bei Sturm mit <b data-n="conn.DP.screw_pull_max_N:0"></b> N, angesetzt sind <span data-n="conn.DP.screw_R_assumed_N:0"></span> N. <span id="dpfe"></span></p><p>Das Prinzip kennt jede Fassadenfirma. Die Zulassungen gelten aber für geprüfte Putze, nicht für diesen Lehmputz.</p></div>
+    <div><h3>Die Schwachstelle</h3><p>Die feste Platte dämmt schlechter als weiche Matten. Der Grundwert ist <b data-n="DP.U:3"></b> W/m²K, realistisch sind <b data-n="DP.median.U:3"></b>, mit 38 cm Ziegel <span data-n="DP.median.U38:3"></span>.</p><p>Gebohrt wird durch die Schicht mit den Heizrohren. Ohne genaue Schablone trifft man eines. Und abnehmen lässt sie sich nur, indem man den Putz zerstört.</p><p>Auch sie braucht Regenschutz: Trifft Regen den Putz, steigt der Schimmelindex auf <span data-n="DP.mould.bare.0:1"></span> bis <span data-n="DP.mould.bare.1:1"></span>.</p></div>
+  </div>
+</section>
+
+<section class="band" id="rangliste"><h2>Was ist Ihnen wichtig?</h2>
+  <div class="split rank"><div>
+    <div class="seg" id="presets" role="group" aria-label="Voreinstellungen"></div>
+    <div id="weights"></div>
+    <div class="seg" id="scope" role="group" aria-label="U-Wert für"><button type="button" data-v="1" aria-pressed="true">mit 38 cm Ziegel</button><button type="button" data-v="0" aria-pressed="false">ohne Mauer</button></div>
+    <div class="seg" id="wet" role="group" aria-label="Lehm außen"><button type="button" data-v="1" aria-pressed="true">Regen trifft den Lehm</button><button type="button" data-v="0" aria-pressed="false">vor Regen geschützt</button></div><p class="small" id="wetnote"></p></div>
+  <div><div id="board" aria-live="polite"></div><p id="out" class="small"></p><p id="share"></p></div></div>
+  <h3>Wie die Punkte entstehen</h3>
+  <p>„Leicht“ und „Warm“ sind mit den realistischen Mittelwerten gerechnet: der beste der neun Werte bekommt 5 Punkte, der schlechteste 1. „Bleibt trocken“ kommt aus dem Schimmelindex der Dämmung: 0 gibt 5 Punkte, 3 oder mehr gibt 1. „Allein zu bauen“ kommt aus dem schwersten Teil: bis 15 kg gibt es 5 Punkte, ab 35 kg 1. Die letzten drei Spalten sind mein Urteil von 1 (schlecht) bis 5 (gut), keine Messung. Preis und „nur Naturstoffe“ kommen nicht vor.</p>
+  <table class="stack" id="judge"></table>
+</section>
+
+<section class="band blue" id="empfehlung"><h2 id="rech">Zuerst den Stegträger mit Lehmschindeln bauen</h2><div id="rec"></div></section>
+
+<footer class="band"><p class="small">Gerechnet mit stationären 3D-Finite-Elementen bei −10 °C außen und 20 °C innen, Ränder des Elements ohne Wärmestrom. Feuchte: Stundenrechnung über drei Jahre mit Wetter aus Wien 2019 auf der Westseite, Klimadaten GeoSphere Austria, CC BY 4.0. Keine dieser Varianten wurde bisher so mit Lehm gebaut. Festigkeiten von Dübeln, Klammern, Basalt und Lehm sind Annahmen. Das ist eine Studie, keine Statik für die Ausführung.</p></footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

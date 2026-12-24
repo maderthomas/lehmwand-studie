@@ -1,0 +1,18 @@
+{
+ "U": {
+  "5 laths, 2 anchors per cleat, brick 0, cleat to 0.1 m": 0.266598356241394,
+  "6 laths, 2 anchors per cleat, brick 0, cleat to 0.1 m": 0.26832103547585395,
+  "5 laths, 3 anchors per cleat, brick 0, cleat to 0.14 m": 0.26579676801637364,
+  "5 laths, 2 anchors per cleat, brick 0.38, cleat to 0.1 m": 0.2270229625948005,
+  "5 laths, 3 anchors per cleat, brick 0.38, cleat to 0.1 m": 0.22705561162957494,
+  "6 laths, 4 anchors per cleat, brick 0.38, cleat to 0.1 m": 0.22782896721487075,
+  "5 laths, 3 anchors per cleat, brick 0.38, cleat to 0.14 m": 0.2277305902321581
+ },
+ "lath_kg": 0.35712,
+ "KY": [
+  0.045,
+  0.277,
+  0.509
+ ],
+ "cleat_kg": -0.20160000000000003
+}

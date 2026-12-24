@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sensitivity: structure</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="../fonts/barlow.css"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="report.css"></head><body><style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html" aria-current=page>Berichte</a></nav><div class="doc"><nav aria-label="Reports"><a href="solvers.html">Heat: Abaqus, EdelweissFE/Marmot, own FE</a><a href="hygro_solvers.html">Moisture: codes compared</a><a href="hygro.html">Moisture: results and hand calculations</a><a href="hygro_data.html">Moisture: material and climate data</a><a href="structure.html">Structure and buildability</a><a href="optimizer.html">Optimiser</a><a href="neu.html">New variants for one worker</a><a href="verify2.html">Checks of the alternatives</a><a href="fadenwand.html">Thread wall</a><a href="sensitivity_params.html">Parameter ranges</a><a href="sensitivity_thermal.html">Sensitivity: heat</a><a href="sensitivity_structure.html" aria-current=page>Sensitivity: structure</a></nav><main><p class="small">Working report. Scripts named here (src/…) and raw runs (runs/…) are not part of this site. Codes of the walls: BR brief steel, HY hybrid, ST I-joist, KL cross battens, DP wood-fibre board, F1/F2 thread wall, STL I-joist with clay shingles, N1 to N4 further variants.</p><h1 id="sensitivity-of-the-structural-checks">Sensitivity of the structural checks</h1>
+<p>How far do the checks depend on the assumed material values? Utilisation u: 1 = just met, above 1 = not met.
+Ranges: <code>results/sens/params.json</code>, version <code>13db630</code>. Rerun: <code>PYTHONPATH=src .venv/bin/python src/sens_structure.py</code> (3 minutes), then <code>src/sens_structure_figs.py</code>.
+<strong>These are not probabilities of failure.</strong> "Share above 1" counts how many combinations of plausible input values fail the check with the partial factors in place.
+Most ranges for anchors, staples, sleeves, fabric and thread are judgement.</p>
+<h2 id="result">Result</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>u, base</th>
+<th>governing at base</th>
+<th>share above 1, all checks</th>
+<th>strength only</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR brief steel</td>
+<td>13.3</td>
+<td>plain plaster</td>
+<td>100 %</td>
+<td>100 %</td>
+</tr>
+<tr>
+<td>HY optimised hybrid</td>
+<td>1.20</td>
+<td>hairline cracks at the clips</td>
+<td>83 %</td>
+<td>44 %</td>
+</tr>
+<tr>
+<td>ST I-joists</td>
+<td>0.87</td>
+<td>wall anchor</td>
+<td>42 %</td>
+<td>39 %</td>
+</tr>
+<tr>
+<td>DP board with screw anchors</td>
+<td>0.51</td>
+<td>screw disc</td>
+<td>3 %</td>
+<td>3 %</td>
+</tr>
+<tr>
+<td>F1 thread wall, wood fibre</td>
+<td>0.84</td>
+<td>wall anchor</td>
+<td>65 %</td>
+<td>41 %</td>
+</tr>
+<tr>
+<td>F2 thread wall, air leaves</td>
+<td>0.81</td>
+<td>wall anchor</td>
+<td>64 %</td>
+<td>39 %</td>
+</tr>
+</tbody>
+</table></div>
+<p><img loading="lazy" alt="spread" src="bilder/sens_struct_spread.png" /></p>
+<ul>
+<li><strong>DP is the least sensitive</strong>, but it also has the fewest checks. It needs ten holes through the finished element, which can hit the pipes in the fill (see <code>structure.md</code>), and its weight hangs on the bond between fill and wall.</li>
+<li><strong>BR cannot be rescued by better material values</strong>: the plaster would need 3.2 MPa flexural strength, more than four times class S II.</li>
+<li>HY, ST, F1 and F2 pass or nearly pass at base, but their base values are not on the safe side: dry plaster, no slack, one assumed anchor value.</li>
+</ul>
+<h2 id="break-even-values-what-a-test-must-show">Break-even values: what a test must show</h2>
+<p>"Just enough" = u is 1 with everything else at base. "Safe target" = 95 % of all combinations of the other inputs pass.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Used now</th>
+<th>Just enough</th>
+<th>Safe target</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Wall anchor M12 in the real brick, design pull-out (shear 1.25 times as much)</td>
+<td>0.80 kN</td>
+<td>HY 0.69, ST 0.70, F1 0.67, F2 0.65, BR 0.87 kN</td>
+<td>0.75 to 0.82 kN, BR 1.02 kN</td>
+</tr>
+<tr>
+<td>Plaster flexural strength, moist: HY field</td>
+<td>0.7 MPa (dry)</td>
+<td>0.50</td>
+<td>0.80 MPa</td>
+</tr>
+<tr>
+<td>HY, no hairline cracks at the clips</td>
+<td>0.9 MPa (dry)</td>
+<td>1.08</td>
+<td>1.6 MPa</td>
+</tr>
+<tr>
+<td>ST plaster</td>
+<td>0.7 MPa</td>
+<td>0.37</td>
+<td>0.47 MPa</td>
+</tr>
+<tr>
+<td>F1/F2 over the dowels, characteristic / factored pressure</td>
+<td>0.7 MPa</td>
+<td>0.47 / 0.70</td>
+<td>0.70 / 1.04 MPa</td>
+</tr>
+<tr>
+<td>Plaster stiffness E, HY field</td>
+<td>2000 MPa</td>
+<td>at most 3600</td>
+<td>not reachable through E alone</td>
+</tr>
+<tr>
+<td>Slack per thread, F1/F2</td>
+<td>0 mm</td>
+<td>at most 0.56 mm on average (0.2 mm if E = 6000 MPa)</td>
+<td>at most 0.09 mm</td>
+</tr>
+<tr>
+<td>Thread strength in the knot</td>
+<td>1000 N</td>
+<td>170 N</td>
+<td>525 N</td>
+</tr>
+<tr>
+<td>Staple of the reed mat, ST</td>
+<td>100 N</td>
+<td>74 N</td>
+<td>87 N</td>
+</tr>
+<tr>
+<td>Screw disc in the board, DP</td>
+<td>300 N</td>
+<td>152 N</td>
+<td>179 N</td>
+</tr>
+<tr>
+<td>Sleeve on the basalt rod, HY</td>
+<td>1500 N</td>
+<td>386 N</td>
+<td>442 N</td>
+</tr>
+</tbody>
+</table></div>
+<p>The safe anchor target is close to today's assumption: the value is fine <strong>if a pull-out test confirms it</strong>. At the low end of the range (0.35 kN) every variant with M12 anchors fails.</p>
+<h2 id="order-of-the-tests">Order of the tests</h2>
+<p><img loading="lazy" alt="shares" src="bilder/sens_struct_shares.png" /></p>
+<ol>
+<li><strong>Pull-out test in the real wall</strong>: 51 % of the spread for ST, 17 to 19 % for the thread wall, 44 % for HY if only strength counts.</li>
+<li><strong>Plaster, moist: flexural strength and stiffness in the same test.</strong> Strength and moisture loss make up 35 % of the spread for HY, stiffness another 19 %. A stiff plaster is worse: it attracts load.</li>
+<li><strong>Thread wall: slack after winding and after a few weeks</strong> (21 %).</li>
+<li>ST: staple (14 %). DP: pull-through of the disc (68 %).</li>
+<li>The wind for the real site needs no test, only a calculation: 20 to 30 % of the spread for HY, ST and DP. Away from the building edges the suction is lower.</li>
+</ol>
+<p>Not worth a test for strength reasons: basalt strength, creep factor, steel grade, frame, sleeve. They stay below 1 across the ranges.</p>
+<h2 id="smallest-changes-that-help">Smallest changes that help</h2>
+<p><img loading="lazy" alt="robust" src="bilder/sens_struct_robust.png" /></p>
+<ul>
+<li><strong>ST</strong>: 8 instead of 4 wall anchors and staples every 60 instead of 100 mm: 42 to 11 %. With a sixth lath 4 % (its heat loss is not calculated).</li>
+<li><strong>F1/F2</strong>: dowel head d 50, a lasting 10 N in the thread, 8 anchors: 64 to 22 %. With a plaster proven at 0.7 MPa when moist: 4 %. No single change is enough. 10 N removes the slack but raises the pressure stress over the dowels by 16 %, so it needs the larger head.</li>
+<li><strong>HY</strong>: 8 anchors and a proven plaster (1.1 MPa moist, E up to 3000 MPa, 2.0 MPa compression): 83 to 23 %, strength alone 44 to 5 %. The rest is hairline cracks at the clips. More carrier mesh (0.9 kg/m²) does nothing, because the clay in compression limits it; larger clip discs hardly help. Someone has to decide whether hairline cracks are acceptable.</li>
+<li><strong>DP</strong>: a pull-through test above 200 N is enough.</li>
+<li>20 mm of plaster makes HY and F1 heavier than two people should lift in 46 % and about a quarter of the combinations.</li>
+</ul>
+<p><img loading="lazy" alt="thread wall" src="bilder/sens_struct_thread.png" />
+<img loading="lazy" alt="tornado" src="bilder/sens_struct_tornado.png" /></p>
+<h2 id="method">Method</h2>
+<ul>
+<li>Formulas of <code>structure.py</code>, vectorised. At the base point all 29 compared checks agree with <code>checks.json</code> within 0.1 % (the script stops otherwise).</li>
+<li>HY and BR: 54 Abaqus runs over plaster stiffness, thickness and basalt stiffness, plus 15 design and mesh runs. The stress field is fitted element by element; leave-one-out error of the plaster peak 2.5 % (95 % of cases), field 3.2 %, largest 8 %.
+  Load combinations are exact superposition; a constant factor per quantity restores the more cautious load scaling of <code>structure.py</code> (up to 1.39).</li>
+<li>Thread wall: own reduced model (condensed plate, tension-only threads, compression-only dowels), no regression. Against 32 Abaqus runs: thread and dowel forces within 3 %, plaster peak within 8 % (point dowels) or 7 to 31 % on the high side (head d 50, finer mesh).
+  It also reproduces the slack runs of <code>verify2</code> (forces within 2 %).</li>
+<li>ST and DP: hand formulas, corrected with the Abaqus results of <code>verify2</code>.</li>
+<li>Monte Carlo: 20,000 samples, thread wall 2,000. Variance shares: total-order indices of ln u, scaled to 100 %. f_flex_typ follows f_flex; anchor pull-out and shear r = 0.8. Five own additions are marked <code>local</code>.</li>
+<li><code>reliability</code> in the JSON uses random loads and strengths without partial factors. The ratios of mean to design strength (for example 3.0 for the anchor) are assumed, so use it only to compare, not as a proof. HY and F1/F2 are most likely to crack; no variant except BR shows a strength problem above 1 %.</li>
+</ul>
+<h2 id="findings-about-earlier-numbers-files-not-changed">Findings about earlier numbers (files not changed)</h2>
+<ul>
+<li><code>faden.py</code>: the 0.77 MPa over the dowels is not converged. A dowel on a single node gives 0.97 MPa in <code>verify2</code> with a 6 to 10 mm mesh. With the load spread over the real d 16 end it is 0.70 (15 mm mesh) to 0.86 MPa (5 mm). The base here uses 0.70, so u = 1.00; the range <code>m_peak</code> covers the rest.</li>
+<li><code>konventionell.py</code>: ST plaster 0.28 MPa by hand, 0.37 MPa in Abaqus with single staples; staple 55 N becomes 74 N. The larger values are used here.</li>
+<li>DP: Abaqus gives a local tension of 31 kPa in the board above the disc if the board is not bonded to the fill, against 6.7 kPa allowed on average. The mean value is checked here; only a pull-through test settles the local one.</li>
+</ul>
+<h2 id="limits">Limits</h2>
+<p>Not included: shrinkage and temperature stresses, cyclic wind, creep of the clay, hub plate and clip of the thread, bending of the screws under self-weight, earthquake, fire.
+The thread wall is checked with the fabric (<code>F_fab</code>) that is only listed as "nets" in its parts list. Slack scatters by 50 % between the threads in the model. Spruce at 680 kg/m³ keeps ST about 2 kg too heavy.</p>
+<h2 id="format-of-resultssensstructurejson">Format of <code>results/sens/structure.json</code></h2>
+<ul>
+<li><code>meta</code>: git hash and status of <code>params.json</code>, sample numbers, notes. <code>params[id]</code>: label_de, unit, base, lo, hi, <code>local</code> (true = own addition, not in <code>params.json</code>).</li>
+<li><code>checks[cid]</code>: label_de, label_en, kind (<code>strength</code>, <code>service</code>, <code>handling</code>, <code>fit</code>, <code>extra</code>).</li>
+<li><code>variants[V]</code> for V in BR HY ST DP F1 F2:</li>
+<li><code>base[cid]</code> = u at base values; <code>governing_base</code>.</li>
+<li><code>tornado[cid]</code> = list of {param, u_lo, u_hi}, largest swing first. The maximum over strength and service has the cid <code>governing</code>, over strength alone <code>gov_strength</code>.</li>
+<li><code>mc[cid]</code> = {p_gt1, q: [q05, q25, q50, q75, q95]}; <code>mc.governing</code> also has <code>hist</code> (counts for the common edges <code>meta.hist_edges</code>, last bin open) and <code>governs</code> = {cid: share of samples in which it governs}.</li>
+<li><code>sobol[cid]</code> = {param: total-order variance share of ln u, normalised to sum 1}.</li>
+<li><code>model[cid]</code> = formula for the browser (below), with <code>err</code> = {r2, p95, max} (relative) and three <code>tests</code> {x: {param: value}, u}. u(governing) = maximum over the checks of kind strength and service.</li>
+<li><code>breakeven</code> = list of {cid, param, unit, base, x_u1 (others at base), x_95 (95 % of the samples pass), direction}.</li>
+<li><code>robust</code> = list of {change_de, change_en, u_base, base: {cid: u}, p_gt1, p_gt1_strength, p: {cid: ..}}; <code>as_designed</code> = the reference with the same samples.</li>
+<li><code>reliability.base</code> and <code>.with_ranges</code> = {cid: {pf, beta, by}, any_strength, any_service}: indicative only, random loads and resistances without partial factors.</li>
+<li><code>rank</code>: common random numbers: <code>p_best[V]</code>, <code>p_better[V1][V2]</code> (row better than column); <code>rank.strength_only</code> the same for strength alone.</li>
+<li><code>curves_F</code>: thread wall, utilisation against slack (three plaster stiffnesses), dowel head diameter and lasting thread tension.</li>
+</ul>
+<p>Browser formula, all models: <code>z_i = (T(x_i) - m_i)/s_i</code> with <code>T = ln(x)</code> for <code>tr: "ln"</code> and <code>T = sqrt(x + 0.01)</code> for <code>tr: "sqrt"</code> (slack);
+<code>u = exp(c0 + sum a_i z_i + sum_{i&lt;=j} b_ij z_i z_j + sum_{i&lt;=j&lt;=k} c_ijk z_i z_j z_k)</code>, <code>b</code> and <code>c</code> as flat lists in the order of the nested loops <code>for i, for j&gt;=i, (for k&gt;=j)</code>.
+Valid between <code>lo</code> and <code>hi</code>; <code>x</code> in the units of <code>params</code> (t_plaster in m). <code>governing</code> has no model: take the maximum over the checks with kind strength and service.
+Checked with a separate evaluator: all 174 test points agree within 2e-5. Typical error 1 to 8 % (<code>err</code>); at exactly zero slack <code>putz_sog</code> reads 16 % low (0.19 instead of 0.22).
+Entries with kind <code>extra</code> (<code>putz_druck_uls</code>) are shown but do not enter <code>governing</code>.</p></main></div></body></html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Structure and buildability</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="../fonts/barlow.css"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="report.css"></head><body><style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html" aria-current=page>Berichte</a></nav><div class="doc"><nav aria-label="Reports"><a href="solvers.html">Heat: Abaqus, EdelweissFE/Marmot, own FE</a><a href="hygro_solvers.html">Moisture: codes compared</a><a href="hygro.html">Moisture: results and hand calculations</a><a href="hygro_data.html">Moisture: material and climate data</a><a href="structure.html" aria-current=page>Structure and buildability</a><a href="optimizer.html">Optimiser</a><a href="neu.html">New variants for one worker</a><a href="verify2.html">Checks of the alternatives</a><a href="fadenwand.html">Thread wall</a><a href="sensitivity_params.html">Parameter ranges</a><a href="sensitivity_thermal.html">Sensitivity: heat</a><a href="sensitivity_structure.html">Sensitivity: structure</a></nav><main><p class="small">Working report. Scripts named here (src/…) and raw runs (runs/…) are not part of this site. Codes of the walls: BR brief steel, HY hybrid, ST I-joist, KL cross battens, DP wood-fibre board, F1/F2 thread wall, STL I-joist with clay shingles, N1 to N4 further variants.</p><h1 id="structure-and-buildability">Structure and buildability</h1>
+<p>Question: can the lightest element be built, carried, hung on an old brick wall and survive wind, with every fastener?
+<strong>As drawn in the brief: no. With a ladder frame, 16 diagonal basalt ties and a hook-on corner: yes</strong>, on assumed resistances for the wall
+anchor, the basalt rods and the clay. Those need tests (list at the end). This is a study, not a structural design for execution.</p>
+<h2 id="recommended-design">Recommended design</h2>
+<p><code>wall.design(**structure.RECOMMENDED)</code> = hybrid, <code>rod_mat='basalt'</code>, <code>rod_d=.008</code>, <code>bolt_through=False</code>, <code>corner_rod=True</code>, <code>plate_t=.003</code>,
+<code>n_ties=16</code>, <code>tie_d=.006</code>, <code>mesh_kg_m2=.6</code>, <code>fill='clay800'</code>. In addition, not known to <code>wall.py</code>: ladder frame 15x15x1 (1.41 kg) and small parts (about 1.2 kg).</p>
+<p><img loading="lazy" alt="section" src="bilder/structure_section.png" /></p>
+<ul>
+<li>The M12 ends at the inner L plate. Its nut cannot be reached from outside (165 mm of insulation and plaster), so the element is <strong>hooked on</strong>:
+  two thin nuts on each stud form a head, the inner plate has a keyhole head plate (48 x 62 mm, hole 24, slot 14). Push on 20 mm too high, lower 20 mm.</li>
+<li>A welded frame of stainless tube 15x15x1 (two stiles, two rails) lies in the clay fill, not in the insulation. In the insulation a 40 mm deep channel would cost +0.022 W/m2K; in the fill, frame and head plates cost +0.002 (0.2451 to 0.2470, element alone, own FE).</li>
+<li>16 basalt ties d 6 run at an angle from the frame to 8 clamping discs on the outer mesh. Frame, ties and plaster act as a truss 160 mm deep.</li>
+<li>Mass: 50.5 kg in the <code>wall.masses</code> ledger; full parts list 41.0 kg element + 14.1 kg on the wall (pipe coat, studs, rails) = 55.1 kg.</li>
+</ul>
+<h2 id="loads">Loads</h2>
+<p>Assumed site: Vienna, building 15 m, terrain category III, corner zone A. q_b 0.46 kN/m2, c_e 1.97, c_pe,1 -1.4 (all to be verified with OENORM B 1991-1-4), so
+suction w_k = 1.27 kPa, pressure 0.91 kPa. Factors 1.35 / 1.5. Self-weight on only 2 of 4 studs, suction 25 % uneven. Handling factor 1.5. Earthquake not checked.</p>
+<h2 id="checks-srcstructurepy-02-ms-each-resultsstructurechecksjson">Checks (<code>src/structure.py</code>, 0.2 ms each, <code>results/structure/checks.json</code>)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Check</th>
+<th>brief, steel</th>
+<th>recommended, wood fibre</th>
+<th>straw</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Plaster field, cracking in service (0.7 MPa)</td>
+<td><strong>4.58</strong></td>
+<td>0.71</td>
+<td>0.77</td>
+</tr>
+<tr>
+<td>Plaster next to the clips, hairline cracks (0.9 MPa)</td>
+<td><strong>9.08</strong></td>
+<td><strong>1.20</strong></td>
+<td><strong>1.30</strong></td>
+</tr>
+<tr>
+<td>Plaster cracked, field: fabric</td>
+<td><strong>13.3</strong></td>
+<td>0.65</td>
+<td>0.70</td>
+</tr>
+<tr>
+<td>Plaster cracked, over the clips: carrier mesh</td>
+<td>no mesh specified</td>
+<td>0.86</td>
+<td>0.94</td>
+</tr>
+<tr>
+<td>Wall anchor in old brick (assumed 0.8 kN / 1.0 kN)</td>
+<td><strong>1.08</strong></td>
+<td>0.86</td>
+<td>0.89</td>
+</tr>
+<tr>
+<td>Connecting rods</td>
+<td><strong>2.45</strong> (d 5 steel)</td>
+<td>0.30 (d 8 basalt)</td>
+<td>0.32</td>
+</tr>
+<tr>
+<td>Inner L plate 3 mm</td>
+<td><strong>2.33</strong></td>
+<td>0.53</td>
+<td>0.53</td>
+</tr>
+<tr>
+<td>Ladder frame</td>
+<td>-</td>
+<td>0.63</td>
+<td>0.63</td>
+</tr>
+<tr>
+<td>M12 bending + tension</td>
+<td>0.38</td>
+<td>0.21</td>
+<td>0.23</td>
+</tr>
+<tr>
+<td>Cover over the outer nut</td>
+<td><strong>1.45</strong></td>
+<td>no nut</td>
+<td>no nut</td>
+</tr>
+<tr>
+<td>Washer d 24 on the corner</td>
+<td><strong>1.33</strong></td>
+<td>0.50</td>
+<td>0.50</td>
+</tr>
+<tr>
+<td>Two-person mounting (50 kg)</td>
+<td><strong>1.52</strong></td>
+<td>0.82</td>
+<td>0.91</td>
+</tr>
+</tbody>
+</table></div>
+<p>One check stays above 1: hairline cracks beside the clips under the 50-year wind. The peak depends on the mesh size of the model (0.89 MPa at 10 mm, 1.07 MPa at 5 mm).
+The carrier mesh carries the load there. Whether such cracks are acceptable on an exterior clay surface is open.</p>
+<p><img loading="lazy" alt="plaster" src="bilder/structure_plaster_stress.png" /></p>
+<p>What does not work: no field ties; 8 straight ties on a ladder frame (service field stress 1.04 MPa); plates of 2 mm at the inner corner (1.08); fill below 800 kg/m3 (no strength class).
+Rods d 6 pass the strength checks, but plaster field 0.93 and long-term sag 1.5 if the ties are not counted.
+The 80 x 2 rail alone cannot carry wind between anchors 500 mm apart (5.5): every M12 must sit in the masonry. The rail is then only a drilling template; leaving it out saves 1.5 kg per element.
+<strong>Wood variant:</strong> M12 in an 18 mm leg has 9 mm to the edge, EN 1995-1-1 asks for about 36 mm (to be verified). It needs a corner block of about 80 x 80 mm, or the steel head plate screwed on.</p>
+<h2 id="finite-elements">Finite elements</h2>
+<ol>
+<li><strong>Shell + beam model</strong> of the whole element (<code>structure_frame_fe.py</code>, Abaqus 2026: S4, B31, T3D2), 15 variants, gives the influence values for the checks. The insulation carries nothing.</li>
+<li><strong>3D solid half model</strong> (<code>structure_solid.py</code>; 17,836 hexahedra, 94,800 nodes, inclined ties meshed) with identical nodes, elements and loads in Abaqus 2026 and EdelweissFE/Marmot. The full height is kept because self-weight acts along y.</li>
+</ol>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Self-weight + suction, characteristic</th>
+<th>outer shell down</th>
+<th>outer shell outwards</th>
+<th>highest plaster tension</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Abaqus 2026, C3D20R</td>
+<td>0.238 mm</td>
+<td>1.014 mm</td>
+<td>0.72 MPa</td>
+</tr>
+<tr>
+<td>EdelweissFE/Marmot, C3D20R</td>
+<td>0.238 mm</td>
+<td>1.014 mm</td>
+<td>0.72 MPa</td>
+</tr>
+<tr>
+<td>Abaqus, C3D20 (full integration)</td>
+<td>0.237 mm</td>
+<td>1.008 mm</td>
+<td>0.70 MPa</td>
+</tr>
+<tr>
+<td>Abaqus, C3D20R, finer (127,990 nodes)</td>
+<td>0.239 mm</td>
+<td>1.013 mm</td>
+<td>0.60 MPa</td>
+</tr>
+<tr>
+<td>Shell + beam, same assumptions</td>
+<td>0.275 mm</td>
+<td>0.994 mm</td>
+<td>0.80 MPa</td>
+</tr>
+</tbody>
+</table></div>
+<p>The two solvers differ by at most 6e-8 mm and 1.1e-6 MPa. This shows that both solve the same equations, not that the assumptions are right.
+The solid has a clamped stud and no keyhole plate; the checks use the hinged hook (0.40 / 1.19 mm), which is less favourable. Plaster peaks are element means and not converged.
+Element choice (clamped rod d 8 against Timoshenko beam theory, stiffness ratio, <code>rod_element_test.json</code>): C3D8 2.12 (locks, not usable), C3D8R 0.94, C3D8I 1.01, C3D20R 0.96, C3D20 0.97.
+The rods are 16-sided in the mesh, which makes the 20-node rods slightly soft.</p>
+<p><img loading="lazy" alt="solid" src="bilder/structure_solid_deformed.png" /></p>
+<h2 id="assembly">Assembly</h2>
+<p><code>assembly.json</code> (10 steps, DE/EN, parts and directions), <code>bom.json</code>. Tolerances: depth +-10 mm by the head nuts, in plane about +-2 mm in the slot, so the studs are drilled with the rail as template.
+Joint 10 mm with compression tape. The next element blocks unhooking (stroke 20 mm). The top row needs 20 mm free height and a wedge.
+The fill is split: 20 mm with pipes up to d 16 goes on the masonry first and must dry, 15 mm sits in the frame. A thin fresh clay slip closes the gap; without it the pipes lose contact.
+No drilling through the finished element: that rules out ordinary insulation dowels, which could hit a pipe.
+Dismantling runs from the top row down. A single element in the field can only be cut out.</p>
+<p><strong>Fixes for the brief:</strong> corner head plate instead of an 18 mm corner; no nut in the plaster; the 5 mm steel rods become 8 mm basalt; rod end distance 10 mm (the drawing says 100); reed counted within the 150 mm.</p>
+<p><strong>Weather, fire, moisture:</strong> unprotected clay washes out in driving rain, so it needs a vapour-open water-repellent coat, a roof overhang and a splash zone; not proven here.
+Wood fibre and straw are class E; fire barriers and the limits for taller buildings (OIB guideline 2) must be checked. The resin of the basalt rods softens at roughly 100 C, and without them only the steel mesh holds the plaster. Moisture is in the hygrothermal package.</p>
+<h2 id="a-structural-engineer-must-still-verify">A structural engineer must still verify</h2>
+<ol>
+<li>Pull-out and shear tests in the real masonry; the anchor is the tightest strength check that rests on an assumption.</li>
+<li>Basalt rods and ties: strength, creep, alkali and moisture resistance, and the bonded sleeves (all assumed). The brief's 1850-2150 MPa and 100 GPa look like fibre values; 1000 MPa and 50 GPa are used.</li>
+<li>A suction test on a full element with cyclic load; clay values after wetting; shrinkage and temperature cracking (not calculated).</li>
+<li>Wind for the real site, earthquake, one hook not engaged, gust fatigue, welds and keyhole contact.</li>
+<li>An approval route for the kit: there is no product standard for it.</li>
+</ol></main></div></body></html>

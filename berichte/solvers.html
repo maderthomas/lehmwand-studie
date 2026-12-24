@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Heat: Abaqus, EdelweissFE/Marmot, own FE</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="../fonts/barlow.css"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="report.css"></head><body><style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html" aria-current=page>Berichte</a></nav><div class="doc"><nav aria-label="Reports"><a href="solvers.html" aria-current=page>Heat: Abaqus, EdelweissFE/Marmot, own FE</a><a href="hygro_solvers.html">Moisture: codes compared</a><a href="hygro.html">Moisture: results and hand calculations</a><a href="hygro_data.html">Moisture: material and climate data</a><a href="structure.html">Structure and buildability</a><a href="optimizer.html">Optimiser</a><a href="neu.html">New variants for one worker</a><a href="verify2.html">Checks of the alternatives</a><a href="fadenwand.html">Thread wall</a><a href="sensitivity_params.html">Parameter ranges</a><a href="sensitivity_thermal.html">Sensitivity: heat</a><a href="sensitivity_structure.html">Sensitivity: structure</a></nav><main><p class="small">Working report. Scripts named here (src/…) and raw runs (runs/…) are not part of this site. Codes of the walls: BR brief steel, HY hybrid, ST I-joist, KL cross battens, DP wood-fibre board, F1/F2 thread wall, STL I-joist with clay shingles, N1 to N4 further variants.</p><h1 id="solver-comparison-abaqus-2026-edelweissfemarmot-own-fe">Solver comparison: Abaqus 2026, EdelweissFE/Marmot, own FE</h1>
+<p>Same mesh (<code>src/mesh.py</code>), same materials, three codes. Steady: -10 / 20 degC, R_se 0.04, R_si 0.13 m2K/W, quarter model with two symmetry planes.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>code</th>
+<th>elements</th>
+<th>how</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Abaqus 2026</td>
+<td>DC3D8, DC3D20</td>
+<td><code>*SFILM</code> on element faces, direct solver, <code>output_precision=full</code></td>
+</tr>
+<tr>
+<td>EdelweissFE + Marmot</td>
+<td>DC3D8T, DC3D20T</td>
+<td>material <code>HEATCONDUCTION</code>, load <code>heat film</code>, Pardiso</td>
+</tr>
+<tr>
+<td>own FE (<code>src/fe.py</code>, <code>Own</code> in <code>src/solvers.py</code>)</td>
+<td>trilinear hex</td>
+<td>numpy, AMG-CG; can also use Abaqus' lumping rules</td>
+</tr>
+</tbody>
+</table></div>
+<p>Run: <code>PYTHONPATH=src .venv/bin/python src/solvers.py check|quad|steady|conv|transient</code>, then <code>src/solvers_report.py</code> (figures and the tables here).
+Designs from <code>results/optimizer/final_designs.json</code> and <code>structure.RECOMMENDED</code> (<code>final_wf</code>, <code>final_st</code>) are picked up by name; finished
+cases are skipped as long as the deck is unchanged. Decks and logs: <code>runs/solvers/</code> (not in git). All numbers: <code>results/solvers/*.json</code>.
+<code>+brick</code> = with 380 mm existing masonry. <code>+frame</code> = with the ladder frame and head plates (<code>src/framed.py</code>).</p>
+<h2 id="result">Result</h2>
+<ul>
+<li><strong>The three codes agree.</strong> On all 41 steady cases U_3D differs by at most 0.00002 W/(m2K) and no node by more than 0.021 K (30 K across the wall).</li>
+<li>The remaining difference is understood: Abaqus lumps the film and the heat capacity in its linear element, Marmot does not. With the same rule the own FE hits
+  Abaqus to 1e-7 K or better, and Marmot and the own FE agree equally well. Quadratic elements agree to 6e-12 K.</li>
+<li><strong>Buildable design (<code>final_wf+frame</code>): U_3D = 0.2467 alone, 0.2125 with 380 mm masonry.</strong> On finer or differently graded meshes the first value is 0.2465 to 0.2470.</li>
+<li><strong>No design reaches 0.20, not even with the masonry.</strong> The lowest value is 0.2086 (<code>hybrid_opt+brick</code>, an earlier candidate without ties and frame, so not buildable).</li>
+<li>Mesh error of U on the standard mesh: about 0.1 % (against quadratic elements).</li>
+</ul>
+<p><img loading="lazy" alt="differences" src="bilder/solvers_differences.png" /></p>
+<h2 id="analytic-check-layers-only-no-fasteners">Analytic check (layers only, no fasteners)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>elements</th>
+<th>solver</th>
+<th>U error W/(m2K)</th>
+<th>max T error K</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>linear</td>
+<td>abaqus</td>
+<td>1.2e-15</td>
+<td>6.8e-14</td>
+</tr>
+<tr>
+<td>linear</td>
+<td>edelweiss</td>
+<td>1.9e-16</td>
+<td>2.8e-14</td>
+</tr>
+<tr>
+<td>linear</td>
+<td>own</td>
+<td>2.6e-13</td>
+<td>2.9e-10</td>
+</tr>
+<tr>
+<td>quadratic</td>
+<td>abaqus</td>
+<td>6.7e-15</td>
+<td>1.4e-12</td>
+</tr>
+<tr>
+<td>quadratic</td>
+<td>edelweiss</td>
+<td>8.3e-17</td>
+<td>5.7e-14</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="steady-state">Steady state</h2>
+<p><code>T_si,min</code> and chi (corner bracket, (U_3D - U_1D) A / 4) are from Marmot. "own(lumped)" = own FE with Abaqus' film rule.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>design</th>
+<th>nodes</th>
+<th>U_1D</th>
+<th>U_3D Abaqus</th>
+<th>U_3D Marmot</th>
+<th>U_3D own</th>
+<th>chi per corner W/K</th>
+<th>T_si,min °C</th>
+<th>max dT Abq-Marmot K</th>
+<th>RMS K</th>
+<th>Abq-own(lumped) K</th>
+<th>Marmot-own K</th>
+<th>wall time s (Abq / Marmot / own)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wood_wf</td>
+<td>25038</td>
+<td>0.2416</td>
+<td>0.28493</td>
+<td>0.28492</td>
+<td>0.28492</td>
+<td>0.00813</td>
+<td>17.18</td>
+<td>0.0207</td>
+<td>0.0017</td>
+<td>9.6e-12</td>
+<td>8.8e-12</td>
+<td>9 / 4 / 3</td>
+</tr>
+<tr>
+<td>steel_wf</td>
+<td>33462</td>
+<td>0.2416</td>
+<td>0.30130</td>
+<td>0.30129</td>
+<td>0.30129</td>
+<td>0.01120</td>
+<td>17.15</td>
+<td>0.0142</td>
+<td>0.0013</td>
+<td>9.0e-09</td>
+<td>9.1e-09</td>
+<td>9 / 5 / 4</td>
+</tr>
+<tr>
+<td>hybrid_wf</td>
+<td>32474</td>
+<td>0.2416</td>
+<td>0.28794</td>
+<td>0.28793</td>
+<td>0.28793</td>
+<td>0.00869</td>
+<td>17.30</td>
+<td>0.0206</td>
+<td>0.0013</td>
+<td>7.7e-11</td>
+<td>8.0e-11</td>
+<td>8 / 5 / 3</td>
+</tr>
+<tr>
+<td>wood_st</td>
+<td>25038</td>
+<td>0.2534</td>
+<td>0.29636</td>
+<td>0.29634</td>
+<td>0.29634</td>
+<td>0.00805</td>
+<td>17.14</td>
+<td>0.0206</td>
+<td>0.0017</td>
+<td>9.7e-12</td>
+<td>8.8e-12</td>
+<td>8 / 4 / 2</td>
+</tr>
+<tr>
+<td>steel_st</td>
+<td>33462</td>
+<td>0.2534</td>
+<td>0.31285</td>
+<td>0.31283</td>
+<td>0.31283</td>
+<td>0.01114</td>
+<td>17.11</td>
+<td>0.0141</td>
+<td>0.0013</td>
+<td>6.9e-09</td>
+<td>7.0e-09</td>
+<td>9 / 5 / 5</td>
+</tr>
+<tr>
+<td>hybrid_st</td>
+<td>32474</td>
+<td>0.2534</td>
+<td>0.29955</td>
+<td>0.29954</td>
+<td>0.29954</td>
+<td>0.00865</td>
+<td>17.26</td>
+<td>0.0205</td>
+<td>0.0012</td>
+<td>1.6e-10</td>
+<td>1.5e-10</td>
+<td>8 / 4 / 4</td>
+</tr>
+<tr>
+<td>hybrid_opt</td>
+<td>35594</td>
+<td>0.2358</td>
+<td>0.24144</td>
+<td>0.24144</td>
+<td>0.24144</td>
+<td>0.00106</td>
+<td>18.70</td>
+<td>0.0057</td>
+<td>0.0004</td>
+<td>6.4e-11</td>
+<td>6.8e-11</td>
+<td>9 / 5 / 4</td>
+</tr>
+<tr>
+<td>hybrid_opt+brick</td>
+<td>53391</td>
+<td>0.2042</td>
+<td>0.20857</td>
+<td>0.20857</td>
+<td>0.20857</td>
+<td>0.00081</td>
+<td>19.18</td>
+<td>0.0009</td>
+<td>0.0001</td>
+<td>9.4e-11</td>
+<td>9.4e-11</td>
+<td>10 / 8 / 6</td>
+</tr>
+<tr>
+<td>steel_wf+brick</td>
+<td>50193</td>
+<td>0.2086</td>
+<td>0.25143</td>
+<td>0.25143</td>
+<td>0.25143</td>
+<td>0.00804</td>
+<td>18.95</td>
+<td>0.0118</td>
+<td>0.0009</td>
+<td>1.1e-07</td>
+<td>1.1e-07</td>
+<td>11 / 6 / 5</td>
+</tr>
+<tr>
+<td>final_wf</td>
+<td>60190</td>
+<td>0.2358</td>
+<td>0.24508</td>
+<td>0.24508</td>
+<td>0.24508</td>
+<td>0.00174</td>
+<td>18.70</td>
+<td>0.0058</td>
+<td>0.0003</td>
+<td>1.2e-10</td>
+<td>1.2e-10</td>
+<td>11 / 8 / 6</td>
+</tr>
+<tr>
+<td>final_st</td>
+<td>60190</td>
+<td>0.2471</td>
+<td>0.25630</td>
+<td>0.25630</td>
+<td>0.25630</td>
+<td>0.00173</td>
+<td>18.65</td>
+<td>0.0060</td>
+<td>0.0003</td>
+<td>1.1e-10</td>
+<td>1.1e-10</td>
+<td>10 / 7 / 6</td>
+</tr>
+<tr>
+<td>A_hybrid_wf</td>
+<td>60190</td>
+<td>0.2416</td>
+<td>0.25128</td>
+<td>0.25128</td>
+<td>0.25128</td>
+<td>0.00182</td>
+<td>18.88</td>
+<td>0.0013</td>
+<td>0.0002</td>
+<td>1.4e-10</td>
+<td>1.4e-10</td>
+<td>11 / 8 / 6</td>
+</tr>
+<tr>
+<td>A_hybrid_st</td>
+<td>60190</td>
+<td>0.2534</td>
+<td>0.26307</td>
+<td>0.26307</td>
+<td>0.26307</td>
+<td>0.00181</td>
+<td>18.84</td>
+<td>0.0013</td>
+<td>0.0002</td>
+<td>1.4e-10</td>
+<td>1.1e-10</td>
+<td>11 / 9 / 7</td>
+</tr>
+<tr>
+<td>A_steel_wf</td>
+<td>61126</td>
+<td>0.2416</td>
+<td>0.28284</td>
+<td>0.28283</td>
+<td>0.28283</td>
+<td>0.00774</td>
+<td>18.29</td>
+<td>0.0081</td>
+<td>0.0007</td>
+<td>2.3e-09</td>
+<td>2.3e-09</td>
+<td>11 / 9 / 7</td>
+</tr>
+<tr>
+<td>A_steel_st</td>
+<td>61126</td>
+<td>0.2534</td>
+<td>0.29446</td>
+<td>0.29445</td>
+<td>0.29445</td>
+<td>0.00769</td>
+<td>18.24</td>
+<td>0.0080</td>
+<td>0.0007</td>
+<td>2.3e-09</td>
+<td>2.3e-09</td>
+<td>11 / 10 / 7</td>
+</tr>
+<tr>
+<td>A_wood_wf</td>
+<td>49686</td>
+<td>0.2416</td>
+<td>0.25874</td>
+<td>0.25873</td>
+<td>0.25873</td>
+<td>0.00322</td>
+<td>18.46</td>
+<td>0.0013</td>
+<td>0.0002</td>
+<td>8.3e-11</td>
+<td>8.3e-11</td>
+<td>10 / 7 / 5</td>
+</tr>
+<tr>
+<td>A_wood_st</td>
+<td>49686</td>
+<td>0.2534</td>
+<td>0.27027</td>
+<td>0.27027</td>
+<td>0.27027</td>
+<td>0.00316</td>
+<td>18.42</td>
+<td>0.0012</td>
+<td>0.0002</td>
+<td>9.9e-11</td>
+<td>1.0e-10</td>
+<td>10 / 8 / 7</td>
+</tr>
+<tr>
+<td>B_hybrid_wf</td>
+<td>60190</td>
+<td>0.2358</td>
+<td>0.24508</td>
+<td>0.24508</td>
+<td>0.24508</td>
+<td>0.00174</td>
+<td>18.70</td>
+<td>0.0058</td>
+<td>0.0003</td>
+<td>1.2e-10</td>
+<td>1.2e-10</td>
+<td>11 / 8 / 6</td>
+</tr>
+<tr>
+<td>B_hybrid_st</td>
+<td>60190</td>
+<td>0.2471</td>
+<td>0.25630</td>
+<td>0.25630</td>
+<td>0.25630</td>
+<td>0.00173</td>
+<td>18.65</td>
+<td>0.0060</td>
+<td>0.0003</td>
+<td>1.1e-10</td>
+<td>1.1e-10</td>
+<td>11 / 8 / 7</td>
+</tr>
+<tr>
+<td>B_steel_wf</td>
+<td>61126</td>
+<td>0.2358</td>
+<td>0.27365</td>
+<td>0.27365</td>
+<td>0.27365</td>
+<td>0.00710</td>
+<td>17.88</td>
+<td>0.0132</td>
+<td>0.0010</td>
+<td>1.3e-09</td>
+<td>1.3e-09</td>
+<td>11 / 9 / 7</td>
+</tr>
+<tr>
+<td>B_steel_st</td>
+<td>61126</td>
+<td>0.2471</td>
+<td>0.28468</td>
+<td>0.28467</td>
+<td>0.28467</td>
+<td>0.00705</td>
+<td>17.84</td>
+<td>0.0134</td>
+<td>0.0010</td>
+<td>1.0e-09</td>
+<td>1.0e-09</td>
+<td>10 / 9 / 7</td>
+</tr>
+<tr>
+<td>B_wood_wf</td>
+<td>49686</td>
+<td>0.2358</td>
+<td>0.25231</td>
+<td>0.25230</td>
+<td>0.25230</td>
+<td>0.00310</td>
+<td>18.13</td>
+<td>0.0124</td>
+<td>0.0006</td>
+<td>7.4e-11</td>
+<td>8.0e-11</td>
+<td>10 / 8 / 6</td>
+</tr>
+<tr>
+<td>B_wood_st</td>
+<td>49686</td>
+<td>0.2471</td>
+<td>0.26328</td>
+<td>0.26328</td>
+<td>0.26328</td>
+<td>0.00304</td>
+<td>18.09</td>
+<td>0.0126</td>
+<td>0.0006</td>
+<td>1.6e-10</td>
+<td>1.6e-10</td>
+<td>10 / 7 / 5</td>
+</tr>
+<tr>
+<td>final_wf+frame</td>
+<td>60190</td>
+<td>0.2358</td>
+<td>0.24667</td>
+<td>0.24667</td>
+<td>0.24667</td>
+<td>0.00204</td>
+<td>18.63</td>
+<td>0.0095</td>
+<td>0.0005</td>
+<td>1.4e-10</td>
+<td>1.4e-10</td>
+<td>12 / 9 / 8</td>
+</tr>
+<tr>
+<td>final_wf+frame+brick</td>
+<td>90285</td>
+<td>0.2042</td>
+<td>0.21248</td>
+<td>0.21248</td>
+<td>0.21248</td>
+<td>0.00155</td>
+<td>19.16</td>
+<td>0.0011</td>
+<td>0.0001</td>
+<td>9.7e-11</td>
+<td>9.7e-11</td>
+<td>15 / 15 / 10</td>
+</tr>
+<tr>
+<td>final_wf+brick</td>
+<td>90285</td>
+<td>0.2042</td>
+<td>0.21128</td>
+<td>0.21128</td>
+<td>0.21128</td>
+<td>0.00132</td>
+<td>19.17</td>
+<td>0.0011</td>
+<td>0.0001</td>
+<td>1.0e-10</td>
+<td>1.0e-10</td>
+<td>13 / 13 / 14</td>
+</tr>
+<tr>
+<td>final_st+frame</td>
+<td>60190</td>
+<td>0.2471</td>
+<td>0.25800</td>
+<td>0.25800</td>
+<td>0.25800</td>
+<td>0.00205</td>
+<td>18.57</td>
+<td>0.0099</td>
+<td>0.0005</td>
+<td>1.3e-10</td>
+<td>1.1e-10</td>
+<td>12 / 9 / 7</td>
+</tr>
+<tr>
+<td>final_st+frame+brick</td>
+<td>90285</td>
+<td>0.2126</td>
+<td>0.22084</td>
+<td>0.22084</td>
+<td>0.22084</td>
+<td>0.00154</td>
+<td>19.13</td>
+<td>0.0011</td>
+<td>0.0001</td>
+<td>8.2e-11</td>
+<td>8.1e-11</td>
+<td>14 / 13 / 13</td>
+</tr>
+<tr>
+<td>final_st+brick</td>
+<td>90285</td>
+<td>0.2126</td>
+<td>0.21957</td>
+<td>0.21957</td>
+<td>0.21957</td>
+<td>0.00130</td>
+<td>19.14</td>
+<td>0.0011</td>
+<td>0.0001</td>
+<td>1.2e-10</td>
+<td>1.2e-10</td>
+<td>13 / 14 / 11</td>
+</tr>
+<tr>
+<td>A_hybrid_wf+brick</td>
+<td>90285</td>
+<td>0.2086</td>
+<td>0.21584</td>
+<td>0.21584</td>
+<td>0.21584</td>
+<td>0.00137</td>
+<td>19.15</td>
+<td>0.0011</td>
+<td>0.0001</td>
+<td>1.0e-10</td>
+<td>1.0e-10</td>
+<td>13 / 13 / 10</td>
+</tr>
+<tr>
+<td>A_hybrid_st+brick</td>
+<td>90285</td>
+<td>0.2173</td>
+<td>0.22449</td>
+<td>0.22449</td>
+<td>0.22449</td>
+<td>0.00134</td>
+<td>19.12</td>
+<td>0.0011</td>
+<td>0.0001</td>
+<td>1.3e-10</td>
+<td>1.3e-10</td>
+<td>13 / 14 / 11</td>
+</tr>
+<tr>
+<td>A_steel_wf+brick</td>
+<td>91689</td>
+<td>0.2086</td>
+<td>0.23859</td>
+<td>0.23859</td>
+<td>0.23859</td>
+<td>0.00563</td>
+<td>19.03</td>
+<td>0.0068</td>
+<td>0.0005</td>
+<td>7.3e-09</td>
+<td>7.4e-09</td>
+<td>13 / 14 / 10</td>
+</tr>
+<tr>
+<td>A_steel_st+brick</td>
+<td>91689</td>
+<td>0.2173</td>
+<td>0.24682</td>
+<td>0.24682</td>
+<td>0.24682</td>
+<td>0.00553</td>
+<td>19.00</td>
+<td>0.0067</td>
+<td>0.0005</td>
+<td>6.3e-09</td>
+<td>6.3e-09</td>
+<td>12 / 12 / 10</td>
+</tr>
+<tr>
+<td>A_wood_wf+brick</td>
+<td>74529</td>
+<td>0.2086</td>
+<td>0.22135</td>
+<td>0.22135</td>
+<td>0.22135</td>
+<td>0.00240</td>
+<td>19.12</td>
+<td>0.0011</td>
+<td>0.0001</td>
+<td>6.7e-11</td>
+<td>6.6e-11</td>
+<td>10 / 9 / 8</td>
+</tr>
+<tr>
+<td>A_wood_st+brick</td>
+<td>74529</td>
+<td>0.2173</td>
+<td>0.22974</td>
+<td>0.22974</td>
+<td>0.22974</td>
+<td>0.00233</td>
+<td>19.09</td>
+<td>0.0011</td>
+<td>0.0001</td>
+<td>5.8e-11</td>
+<td>5.7e-11</td>
+<td>10 / 9 / 8</td>
+</tr>
+<tr>
+<td>B_hybrid_wf+brick</td>
+<td>90285</td>
+<td>0.2042</td>
+<td>0.21128</td>
+<td>0.21128</td>
+<td>0.21128</td>
+<td>0.00132</td>
+<td>19.17</td>
+<td>0.0011</td>
+<td>0.0001</td>
+<td>1.0e-10</td>
+<td>1.0e-10</td>
+<td>13 / 12 / 10</td>
+</tr>
+<tr>
+<td>B_hybrid_st+brick</td>
+<td>90285</td>
+<td>0.2126</td>
+<td>0.21957</td>
+<td>0.21957</td>
+<td>0.21957</td>
+<td>0.00130</td>
+<td>19.14</td>
+<td>0.0011</td>
+<td>0.0001</td>
+<td>1.2e-10</td>
+<td>1.2e-10</td>
+<td>13 / 13 / 11</td>
+</tr>
+<tr>
+<td>B_steel_wf+brick</td>
+<td>91689</td>
+<td>0.2042</td>
+<td>0.23208</td>
+<td>0.23208</td>
+<td>0.23208</td>
+<td>0.00522</td>
+<td>19.05</td>
+<td>0.0064</td>
+<td>0.0004</td>
+<td>6.4e-09</td>
+<td>6.4e-09</td>
+<td>14 / 13 / 12</td>
+</tr>
+<tr>
+<td>B_steel_st+brick</td>
+<td>91689</td>
+<td>0.2126</td>
+<td>0.23998</td>
+<td>0.23998</td>
+<td>0.23998</td>
+<td>0.00513</td>
+<td>19.02</td>
+<td>0.0063</td>
+<td>0.0004</td>
+<td>6.0e-09</td>
+<td>6.0e-09</td>
+<td>13 / 13 / 12</td>
+</tr>
+<tr>
+<td>B_wood_wf+brick</td>
+<td>74529</td>
+<td>0.2042</td>
+<td>0.21670</td>
+<td>0.21670</td>
+<td>0.21670</td>
+<td>0.00234</td>
+<td>19.14</td>
+<td>0.0011</td>
+<td>0.0001</td>
+<td>3.8e-11</td>
+<td>3.8e-11</td>
+<td>11 / 10 / 10</td>
+</tr>
+<tr>
+<td>B_wood_st+brick</td>
+<td>74529</td>
+<td>0.2126</td>
+<td>0.22474</td>
+<td>0.22474</td>
+<td>0.22474</td>
+<td>0.00227</td>
+<td>19.10</td>
+<td>0.0010</td>
+<td>0.0001</td>
+<td>3.5e-11</td>
+<td>3.5e-11</td>
+<td>12 / 11 / 8</td>
+</tr>
+</tbody>
+</table></div>
+<p>Wall times are for 4 threads on a shared machine and include program start (about 6 s for Abaqus, 2 s for EdelweissFE), so they are a rough guide only.
+The own FE time is for one thread and includes assembly.</p>
+<h2 id="why-abaqus-linear-element-differs">Why Abaqus' linear element differs</h2>
+<p><code>src/abq_element.py</code> reads the element matrices of DC3D8 out of Abaqus (one distorted hex, unit temperature at one node per step, reaction fluxes):</p>
+<ul>
+<li>conduction: ordinary 2x2x2 Gauss, the same as Marmot (6e-15);</li>
+<li>surface film: lumped, h times the integral of N_a on the diagonal (1e-16), whereas Marmot and <code>fe.py</code> use the consistent film matrix;</li>
+<li>heat capacity: lumped, the volume of each Gauss point goes to its nearest node (4e-13), whereas Marmot uses the consistent matrix.</li>
+</ul>
+<p>With these two rules the own FE reproduces Abaqus (last columns of the tables). So the linear elements differ by discretisation, not by an error in
+either code, and the difference shrinks with the mesh. The quadratic elements DC3D20 and DC3D20T agree to solver round-off.</p>
+<h2 id="mesh-convergence">Mesh convergence</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>design</th>
+<th>mesh</th>
+<th>nodes</th>
+<th>U_3D Abaqus</th>
+<th>U_3D Marmot</th>
+<th>T_si,min Marmot °C</th>
+<th>max dT K</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>steel_wf</td>
+<td>coarse</td>
+<td>12258</td>
+<td>0.30165</td>
+<td>0.30162</td>
+<td>17.163</td>
+<td>0.0318</td>
+</tr>
+<tr>
+<td>steel_wf</td>
+<td>medium</td>
+<td>33462</td>
+<td>0.30130</td>
+<td>0.30129</td>
+<td>17.152</td>
+<td>0.0142</td>
+</tr>
+<tr>
+<td>steel_wf</td>
+<td>fine</td>
+<td>115251</td>
+<td>0.30111</td>
+<td>0.30111</td>
+<td>17.145</td>
+<td>0.0047</td>
+</tr>
+<tr>
+<td>hybrid_opt</td>
+<td>coarse</td>
+<td>14670</td>
+<td>0.24146</td>
+<td>0.24146</td>
+<td>18.710</td>
+<td>0.0086</td>
+</tr>
+<tr>
+<td>hybrid_opt</td>
+<td>medium</td>
+<td>35594</td>
+<td>0.24144</td>
+<td>0.24144</td>
+<td>18.704</td>
+<td>0.0057</td>
+</tr>
+<tr>
+<td>hybrid_opt</td>
+<td>fine</td>
+<td>122303</td>
+<td>0.24142</td>
+<td>0.24142</td>
+<td>18.700</td>
+<td>0.0057</td>
+</tr>
+<tr>
+<td>final_wf+frame</td>
+<td>coarse</td>
+<td>24066</td>
+<td>0.24733</td>
+<td>0.24733</td>
+<td>18.593</td>
+<td>0.0143</td>
+</tr>
+<tr>
+<td>final_wf+frame</td>
+<td>medium</td>
+<td>60190</td>
+<td>0.24667</td>
+<td>0.24667</td>
+<td>18.630</td>
+<td>0.0095</td>
+</tr>
+<tr>
+<td>final_wf+frame</td>
+<td>fine</td>
+<td>188723</td>
+<td>0.24651</td>
+<td>0.24651</td>
+<td>18.620</td>
+<td>0.0079</td>
+</tr>
+<tr>
+<td>steel_wf</td>
+<td>quadratic, coarse mesh</td>
+<td>47883</td>
+<td>0.30103</td>
+<td>0.30103</td>
+<td>17.145</td>
+<td>5.5e-12</td>
+</tr>
+<tr>
+<td>hybrid_opt</td>
+<td>quadratic, coarse mesh</td>
+<td>57397</td>
+<td>0.24143</td>
+<td>0.24143</td>
+<td>18.700</td>
+<td>1.7e-12</td>
+</tr>
+</tbody>
+</table></div>
+<p><img loading="lazy" alt="convergence" src="bilder/solvers_convergence.png" /></p>
+<h2 id="transient">Transient</h2>
+<p>Cold snap <code>snap</code>: steady at 5 degC, then -10 degC from t = 0 for 48 h. Daily cycle <code>sine</code>: 0 +/- 5 degC for 72 h from the steady state at 0 degC.
+Both codes use backward Euler with the same fixed dt. The time reference is the own FE at dt = 5 min.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>design</th>
+<th>case</th>
+<th>dt min</th>
+<th>all nodes and times: max K</th>
+<th>RMS K</th>
+<th>Marmot-own K</th>
+<th>Abq-own(lumped) K</th>
+<th>max dT mid insulation, bolt axis K</th>
+<th>max dT inner surface, bolt axis K</th>
+<th>dt error Marmot, mid insulation, bolt axis K</th>
+<th>wall time s (Abq / Marmot)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>final_wf+frame</td>
+<td>snap</td>
+<td>60</td>
+<td>0.056</td>
+<td>0.0031</td>
+<td>2.6e-09</td>
+<td>2.2e-09</td>
+<td>0.0258</td>
+<td>0.0025</td>
+<td>0.616</td>
+<td>41 / 102</td>
+</tr>
+<tr>
+<td>final_wf+frame</td>
+<td>snap</td>
+<td>30</td>
+<td>0.077</td>
+<td>0.0035</td>
+<td>-</td>
+<td>-</td>
+<td>0.0348</td>
+<td>0.0032</td>
+<td>0.322</td>
+<td>65 / 162</td>
+</tr>
+<tr>
+<td>final_wf+frame</td>
+<td>snap</td>
+<td>15</td>
+<td>0.099</td>
+<td>0.0038</td>
+<td>-</td>
+<td>-</td>
+<td>0.0429</td>
+<td>0.0037</td>
+<td>0.139</td>
+<td>125 / 292</td>
+</tr>
+<tr>
+<td>final_wf+frame</td>
+<td>sine</td>
+<td>60</td>
+<td>0.011</td>
+<td>0.0025</td>
+<td>1.9e-09</td>
+<td>1.0e-09</td>
+<td>0.0058</td>
+<td>0.0021</td>
+<td>0.167</td>
+<td>48 / 136</td>
+</tr>
+<tr>
+<td>final_wf+frame</td>
+<td>sine</td>
+<td>30</td>
+<td>0.012</td>
+<td>0.0026</td>
+<td>-</td>
+<td>-</td>
+<td>0.0060</td>
+<td>0.0022</td>
+<td>0.078</td>
+<td>86 / 270</td>
+</tr>
+<tr>
+<td>steel_wf</td>
+<td>snap</td>
+<td>60</td>
+<td>0.064</td>
+<td>0.0026</td>
+<td>2.7e-08</td>
+<td>2.4e-08</td>
+<td>0.0078</td>
+<td>0.0015</td>
+<td>1.056</td>
+<td>33 / 70</td>
+</tr>
+<tr>
+<td>steel_wf</td>
+<td>snap</td>
+<td>30</td>
+<td>0.089</td>
+<td>0.0029</td>
+<td>-</td>
+<td>-</td>
+<td>0.0080</td>
+<td>0.0015</td>
+<td>0.618</td>
+<td>55 / 81</td>
+</tr>
+<tr>
+<td>steel_wf</td>
+<td>snap</td>
+<td>15</td>
+<td>0.112</td>
+<td>0.0031</td>
+<td>-</td>
+<td>-</td>
+<td>0.0076</td>
+<td>0.0016</td>
+<td>0.292</td>
+<td>65 / 149</td>
+</tr>
+<tr>
+<td>steel_wf</td>
+<td>sine</td>
+<td>60</td>
+<td>0.013</td>
+<td>0.0019</td>
+<td>4.7e-09</td>
+<td>6.0e-09</td>
+<td>0.0025</td>
+<td>0.0019</td>
+<td>0.083</td>
+<td>29 / 70</td>
+</tr>
+<tr>
+<td>steel_wf</td>
+<td>sine</td>
+<td>30</td>
+<td>0.013</td>
+<td>0.0020</td>
+<td>-</td>
+<td>-</td>
+<td>0.0025</td>
+<td>0.0019</td>
+<td>0.044</td>
+<td>50 / 134</td>
+</tr>
+<tr>
+<td>hybrid_opt</td>
+<td>snap</td>
+<td>60</td>
+<td>0.063</td>
+<td>0.0027</td>
+<td>3.5e-09</td>
+<td>3.3e-09</td>
+<td>0.0260</td>
+<td>0.0025</td>
+<td>0.608</td>
+<td>23 / 50</td>
+</tr>
+<tr>
+<td>hybrid_opt</td>
+<td>snap</td>
+<td>30</td>
+<td>0.089</td>
+<td>0.0031</td>
+<td>-</td>
+<td>-</td>
+<td>0.0350</td>
+<td>0.0031</td>
+<td>0.317</td>
+<td>38 / 87</td>
+</tr>
+<tr>
+<td>hybrid_opt</td>
+<td>snap</td>
+<td>15</td>
+<td>0.113</td>
+<td>0.0034</td>
+<td>-</td>
+<td>-</td>
+<td>0.0430</td>
+<td>0.0036</td>
+<td>0.136</td>
+<td>68 / 158</td>
+</tr>
+<tr>
+<td>hybrid_opt</td>
+<td>sine</td>
+<td>60</td>
+<td>0.012</td>
+<td>0.0022</td>
+<td>1.9e-09</td>
+<td>9.6e-10</td>
+<td>0.0059</td>
+<td>0.0018</td>
+<td>0.175</td>
+<td>31 / 75</td>
+</tr>
+<tr>
+<td>hybrid_opt</td>
+<td>sine</td>
+<td>30</td>
+<td>0.012</td>
+<td>0.0023</td>
+<td>-</td>
+<td>-</td>
+<td>0.0062</td>
+<td>0.0019</td>
+<td>0.081</td>
+<td>53 / 145</td>
+</tr>
+</tbody>
+</table></div>
+<p><img loading="lazy" alt="transient" src="bilder/solvers_transient_final_wf_frame.png" />
+<img loading="lazy" alt="dt" src="bilder/solvers_dt_sensitivity.png" /></p>
+<ul>
+<li>With the same dt the histories of the two codes lie on top of each other: at the inner surface they differ by at most 0.004 K, in the middle of the insulation by at most 0.05 K (hourly values).</li>
+<li>The largest difference anywhere (0.06 to 0.11 K) is always in the first increment after the -10 degC step and grows when dt gets smaller. That is the lumped against the
+  consistent capacity matrix in a steep front that the mesh does not resolve. It is not a time-stepping difference: with Abaqus' two rules the own FE follows Abaqus to 3e-8 K, and
+  with the consistent matrices it follows Marmot to 3e-8 K (checked at dt = 60 min).</li>
+<li>The time step matters more than the code. For the cold snap on the buildable design at dt = 60 min the error is about 0.6 K in the insulation and up to 2.8 K in the plaster right after the step,
+  but only 0.05 K at the inner surface; at 15 min it is 0.14, 0.6 and 0.01 K. The reference itself (backward Euler, dt = 5 min) still has an error, so these values are somewhat low.</li>
+<li>Cold snap, buildable design: the inner surface at the bolt falls from 19.3 to 18.6 degC, the heat flow into the wall rises from 3.7 to 7.4 W/m2; steady again after about a day.</li>
+</ul>
+<h3 id="traps-when-setting-up-the-two-codes">Traps when setting up the two codes</h3>
+<ul>
+<li>EdelweissFE: <code>f(t)</code> scales <em>all</em> values of a <code>heat film</code>, so it would also scale h. The varying part of the outside air is therefore applied as an
+  equivalent <code>heat flux</code> h (T_e(t) - T_e0) on top of a constant film. That is exact.</li>
+<li>EdelweissFE: the default absolute flux tolerance for <code>temperature</code> is 1e-7 W. In a slow transient a whole increment can stay below it and is then
+  accepted with 0 iterations, i.e. the temperature does not move (up to 1.2e-4 K here). The decks set it to 1e-14 with <code>*updateConfiguration</code>.</li>
+<li>EdelweissFE: the initial steady state is a step of 4 increments of 1e9 s. This is a precaution (total time is a double, so 1e14 s would leave only 0.02 s resolution); no effect on the results was isolated.</li>
+<li>EdelweissFE reads one input line per element (no Abaqus continuation lines for 20 nodes).</li>
+<li>Abaqus: the sink temperature follows an amplitude table with a point at every increment end; both codes evaluate it at the end of the increment.</li>
+<li>Node coordinates need full precision in the decks: with 10 digits the layered check was at 7e-9 K instead of 1e-13 K.</li>
+</ul>
+<h2 id="frame-and-head-plates">Frame and head plates</h2>
+<p><code>src/framed.py</code> smears the 15 x 15 x 1 mm tubes and the head plates into the hexes by overlap volume, as in <code>src/structure_frame_heat.py</code>, and gives the same
+U on that mesh (0.24695). The tube counts as solid steel, which is on the safe side. On five meshes U lies between 0.2465 and 0.2473 (coarsest mesh) because the smearing depends on
+the mesh, so 0.247 is a sound number to quote. Without frame and head plates it is 0.2451.</p>
+<h2 id="open-points">Open points</h2>
+<ul>
+<li>No contact resistance and no air gaps at the fasteners, dry material values, no moisture transport.</li>
+<li>U_3D is for the quarter model with adiabatic edges: joints between elements are not included.</li>
+<li>Agreement of the codes says that the equations are solved correctly, not that the input values are right.</li>
+</ul></main></div></body></html>

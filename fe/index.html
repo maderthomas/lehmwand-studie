@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>FE-Ergebnisse der Lehmwand</title>
+<meta name="description" content="Finite-Elemente-Ergebnisse zum Lehmwandelement: echte Netze aus Abaqus und EdelweissFE/Marmot zum Drehen und Aufschneiden, Wärme, Feuchte, Regen und Statik im Vergleich.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../fonts/barlow.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/controls/OrbitControls.js":"../lib/OrbitControls.js","three/addons/environments/RoomEnvironment.js":"../lib/RoomEnvironment.js"}}</script>
+</head>
+<body>
+<style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/" aria-current=page>FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html">Berichte</a></nav>
+<header class="band blue hero">
+  <div class="head"><h1>Was die FE-Rechnungen zeigen</h1>
+  <p class="lead">Abaqus, EdelweissFE mit Marmot und ein eigenes Programm kommen auf denselben Netzen zum selben Ergebnis. Die Rechnung ist also richtig gelöst. Ob die Eingabewerte stimmen, sagt das noch nicht.</p></div>
+  <div class="big3" id="big"></div>
+</header>
+<nav class="scroll links" aria-label="Abschnitte"><a href="#modell">3D-Modell</a><a href="#sechs">Eure sechs Modelle</a><a href="#waerme">Wärmebrücken</a><a href="#netz">Netz und Zeitschritt</a><a href="#feuchte">Feuchte</a><a href="#regen">Regen</a><a href="#statik">Statik</a><a href="#nachrechnen">Selbst nachrechnen</a><a href="#grenzen">Grenzen</a></nav>
+
+<section class="band" id="modell"><h2>In das Netz hineinschauen</h2>
+  <p>Das sind die Netze und Knotenwerte aus der Rechnung, keine Zeichnung. Gerechnet wird ein Viertel des Elements, weil es zweifach symmetrisch ist: 300 × 625 mm und 200 mm tief. Ziehen dreht das Modell, Antippen zeigt die Werte.</p>
+  <div class="seg" id="mv" role="group" aria-label="Wand"></div>
+  <div class="lab3">
+    <div><div class="rig stage" id="st1"><p class="wait">Netz wird geladen</p><div class="zoom"><button type="button" id="zi1" aria-label="Näher">+</button><button type="button" id="zo1" aria-label="Weiter weg">−</button></div></div>
+    <div class="scale" id="sc1"></div><p class="small ax" id="ax1"></p>
+    <div class="probe" id="pr1" aria-live="polite">Modell antippen, um Temperatur und Feuchte abzulesen.</div></div>
+    <div class="side">
+      <div class="lab wide"><span id="lq1">Zeigen</span><div class="seg" id="mq" role="group" aria-labelledby="lq1"></div></div>
+      <label for="cz">Von außen abtragen <output id="oz"></output><input type="range" id="cz" min="0" max="200" value="0"></label>
+      <label for="cx">Von der Seite schneiden <output id="ox"></output><input type="range" id="cx" min="0" max="290" value="75"></label>
+      <label for="cy">Von oben schneiden <output id="oy"></output><input type="range" id="cy" min="0" max="600" value="0"></label>
+      <div class="lab wide"><span id="lm1">Material ein und aus</span><div class="chips" id="mm" role="group" aria-labelledby="lm1"></div></div>
+      <div class="seg wide"><button type="button" id="onlyfix">Nur Befestigung</button><button type="button" id="all1">Alles zeigen</button><button type="button" id="lines1" aria-pressed="true">Netzlinien</button></div>
+    </div>
+  </div>
+  <div class="facts" id="mf"></div>
+  <p class="small" id="mn"></p>
+</section>
+
+<section class="band tint" id="sechs"><h2>Eure sechs Modelle, wie gezeichnet</h2>
+  <p>Drei Befestigungen mal zwei Dämmstoffe, genau nach der Angabe. Keines erreicht U = 0,20, auch die Schichten allein ohne jede Befestigung nicht. Außen −10&nbsp;°C, innen 20&nbsp;°C, Übergangswiderstände 0,04 und 0,13&nbsp;m²K/W.</p>
+  <table class="stack kv" id="six"></table>
+  <p class="small">U in W/m²K, nur das Element ohne Bestandsmauer. Masse für ein ganzes Element mit 0,75&nbsp;m², ohne Putzarmierung und Tragrahmen. Diese fehlen in der Angabe, sind aber nötig, damit der Putz hält.</p>
+  <div class="two"><div><h3>Wo die Angabe nicht aufgeht</h3><ul class="todo2" id="conf"></ul></div>
+  <div><h3>Materialwerte im Modell</h3><table class="stack" id="mats"></table></div></div>
+</section>
+
+<section class="band" id="waerme"><h2>Der durchgehende Stahlbolzen kostet am meisten</h2>
+  <p>Blau ist der U-Wert der Schichten, von Hand gerechnet. Orange kommt durch Schrauben, Holz und Stahl dazu und lässt sich nur in 3D rechnen. In der Vorgabe kostet der Bolzen M12 durch die Dämmung allein 0,034 bis 0,042. Der Hybrid endet mit dem Bolzen vor der Dämmung und spart fast alles davon.</p>
+  <div class="seg" id="us" role="group" aria-label="Umfang"></div>
+  <div class="rows" id="ub"></div>
+  <p class="small">Wände mit Lehmputz und die empfohlene Wand mit Lehmschindeln. Der Stegträger ist hier mit sechs Latten und acht Ankern gerechnet, die Fadenwände ohne die Fäden (mit Fäden +0,002). Die Werte sind der beste Fall: trockenes Material, keine Fugen. Realistisch liegen sie mit Ziegel um 0,02 bis 0,05 höher.</p>
+</section>
+
+<section class="band tint" id="netz"><h2>Das Netz ist fein genug, der Zeitschritt zählt mehr</h2>
+  <div class="two"><div><h3>Netzstudie</h3><p>Dreimal feiner ändert den U-Wert um höchstens 0,3&nbsp;%. Zur Kontrolle dienen Elemente mit quadratischem Ansatz: Dort stimmen Abaqus und Marmot bis auf Rundungsfehler überein.</p><table class="stack" id="conv"></table></div>
+  <div><h3>Warum lineare Elemente leicht abweichen</h3><p>Abaqus legt beim Element DC3D8 den Wärmeübergang und die Speicherung in die Knoten, Marmot verteilt beides über das Element. Mit der Regel von Abaqus trifft das eigene Programm Abaqus, mit der von Marmot trifft es Marmot, jeweils bis auf 0,0000001&nbsp;K. Der Unterschied ist also erklärt und wird mit feinerem Netz kleiner.</p></div></div>
+  <h3>Kälteeinbruch von 5 auf −10 °C</h3>
+  <p>Hybridwand, Zeitschritt 15 Minuten. Die Linien sind Abaqus, die Punkte Marmot.</p>
+  <div class="chart" id="snap"></div>
+  <table class="stack kv" id="dt"></table>
+  <p class="small">Zeitfehler gegen eine Rechnung mit 5 Minuten Schrittweite, die selbst noch einen kleinen Fehler hat. Größter Wert über 48 Stunden an der Bolzenachse.</p>
+</section>
+
+<section class="band" id="feuchte"><h2>Im Winter wird es hinter dem Außenputz nass</h2>
+  <p>Dauerwinter mit −5&nbsp;°C und 80&nbsp;% außen, 20&nbsp;°C und 50&nbsp;% innen, ohne Regen. Diese Rechnung kennt kein flüssiges Wasser. Über 100&nbsp;% heißt deshalb: Dort bildet sich Kondensat.</p>
+  <div class="seg" id="rs" role="group" aria-label="Umfang"></div>
+  <div class="rows" id="rb"></div>
+  <p class="small" id="rn"></p>
+  <p>Die Handrechnung mit dem Glaser-Verfahren trifft die Schichten auf 0,001&nbsp;Pa genau. Neben Holz und Schrauben liegt die 3D-Rechnung bis zu 8 Prozentpunkte höher. Genau dort beginnt das Risiko, und genau dort hilft die Handrechnung nicht. Mehr dazu auf der <a href="../feuchte/">Feuchte-Seite</a>.</p>
+</section>
+
+<section class="band blue" id="regen"><h2>Schon ein Zehntel des Regens ist zu viel</h2>
+  <p>Tage im Jahr, an denen die Dämmung über der Grenzkurve für Holzfäule liegt. Stegträgerwand mit nacktem Lehmputz, 38&nbsp;cm Ziegel, Wien 2019, Westseite.</p>
+  <div class="chart" id="rain"></div>
+  <table class="stack kv" id="raint"></table>
+  <p class="small">µ sagt, wie stark der Putz den Dampf bremst: 8 nach Norm, 18,5 ist der höchste gefundene Messwert. Abaqus und das eigene FE-Programm wurden für diese Prüfung neu geschrieben. Materialwerte, Wetterdaten und Gleichungen sind in allen drei gleich, ein Fehler darin würde nicht auffallen. Klimadaten: GeoSphere Austria, CC BY 4.0.</p>
+</section>
+
+<section class="band" id="statik"><h2>Der Putz trägt nur mit Rahmen und Schrägankern</h2>
+  <p>Hybridwand als Halbmodell mit Volumenelementen (C3D20R, 94.800 Knoten): Putzschale, Winkel, Basaltstäbe, schräge Anker, Rahmen und Bolzen. Dämmung und Lehmfüllung sind weggelassen, weil sie keinen Zug übertragen.</p>
+  <div class="lab3">
+    <div><div class="rig stage" id="st2"><p class="wait">Netz wird geladen</p><div class="zoom"><button type="button" id="zi2" aria-label="Näher">+</button><button type="button" id="zo2" aria-label="Weiter weg">−</button></div></div>
+    <div class="scale" id="sc2"></div><p class="small ax" id="ax2"></p>
+    <div class="probe" id="pr2" aria-live="polite">Modell antippen, um Verschiebung und Spannung abzulesen.</div></div>
+    <div class="side">
+      <div class="lab wide"><span id="ll2">Last</span><div class="seg" id="sl" role="group" aria-labelledby="ll2"></div></div>
+      <div class="lab wide"><span id="lq2">Zeigen</span><div class="seg" id="sq" role="group" aria-labelledby="lq2"></div></div>
+      <label for="df" class="wide">Verformung überhöht <output id="of"></output><input type="range" id="df" min="0" max="150" value="60"></label>
+      <div class="lab wide"><span id="lm2">Teile ein und aus</span><div class="chips" id="sm" role="group" aria-labelledby="lm2"></div></div>
+      <div class="seg wide"><button type="button" id="wig" class="go">Bewegung zeigen</button><button type="button" id="lines2" aria-pressed="true">Netzlinien</button></div>
+    </div>
+  </div>
+  <div class="two"><div><h3>Eigengewicht und Windsog zusammen</h3><table class="stack" id="stt"></table><p class="small">Spannungen als Mittel je Element. Die Spitze im Putz sinkt mit feinerem Netz von 0,72 auf 0,60&nbsp;MPa. Sie ist also nicht auskonvergiert und taugt nur als Größenordnung. Angenommene Grenze: 0,7&nbsp;MPa.</p></div>
+  <div><h3>Das falsche Element macht den Stab doppelt so steif</h3><p>Ein Basaltstab, 8&nbsp;mm dick und 144&nbsp;mm lang, beidseits eingespannt. Ein Ende wird um 1&nbsp;mm verschoben. Verglichen wird die Kraft mit der Balkentheorie.</p><div class="rows" id="rod"></div><p class="small">C3D8 versteift bei Biegung („Locking“) und ist hier unbrauchbar. Ein einfacher Balken zum Vergleich deckt das sofort auf.</p></div></div>
+</section>
+
+<section class="band tint" id="nachrechnen"><h2>So rechnet ihr das selbst nach</h2>
+  <ol class="todo2">
+    <li><b>Zuerst nur die Schichten.</b> Ohne Befestigung muss das FE-Modell den U-Wert der Handrechnung treffen, hier auf mindestens zehn Stellen: 0,2416 mit Holzfaser, 0,2534 mit Stroh. Weicht es ab, stimmt eine Randbedingung oder ein Materialwert nicht.</li>
+    <li><b>Dann die Befestigung dazu.</b> Zielwerte stehen oben in der Tabelle der sechs Modelle. Ein Unterschied von 0,001 ist normal, einer von 0,01 nicht.</li>
+    <li><b>Wärmebilanz prüfen.</b> Was innen hineingeht, muss außen herauskommen.</li>
+    <li><b>Netz einmal grob und einmal fein.</b> Ändert sich der U-Wert um mehr als 1&nbsp;%, ist das Netz um den Bolzen zu grob.</li>
+    <li><b>Mit Bestandsmauer wiederholen.</b> Immer dazuschreiben, ob ein U-Wert mit oder ohne Mauer gilt.</li>
+  </ol>
+  <h3>Fallen, in die ich getappt bin oder fast</h3>
+  <div class="trap" id="traps"></div>
+</section>
+
+<section class="band" id="grenzen"><h2>Was diese Rechnungen nicht beweisen</h2>
+  <div class="two"><ul class="todo2"><li>Gebaut oder geprüft wurde nichts. Alles ist eine Studie und kein Standsicherheitsnachweis.</li><li>Gleiche Ergebnisse in drei Programmen heißen: Die Gleichungen sind richtig gelöst. Sie heißen nicht, dass die Materialwerte stimmen.</li><li>Luftspalte und Übergangswiderstände an den Schrauben sind nicht erfasst, ebenso Fugen zwischen den Elementen.</li><li>Die Widerstände von Dübel, Basaltstab und Lehm sind angenommen.</li></ul>
+  <ul class="todo2"><li>Brandschutz ist nicht nachgewiesen.</li><li>Für die empfohlene Wand mit Schindeln gibt es Wärme in 3D in allen drei Programmen. Ihre Feuchte wurde nur mit dem eigenen Programm im Schnitt gerechnet.</li><li>Marmot kennt für Dampf und flüssiges Wasser nur eine gemeinsame Leitfähigkeit. Bei nassen Wänden liegt es dadurch bis zu 12 Prozentpunkte zu hoch, unter etwa 90&nbsp;% Feuchte passt es.</li><li>Ein kleiner Rest von 0,1 Prozentpunkten zwischen Abaqus und dem eigenen Programm über das Jahr ist nicht erklärt.</li></ul></div>
+  <p>Ausführlich, mit allen Tabellen und Bildern: <a href="../berichte/solvers.html">Wärme</a>, <a href="../berichte/hygro_solvers.html">Feuchte und Regen</a>, <a href="../berichte/structure.html">Statik</a> (Englisch).</p>
+</section>
+<div id="tip" hidden></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

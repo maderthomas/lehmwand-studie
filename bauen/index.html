@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Eine Person baut die Wand</title>
+<meta name="description" content="Interactive building guide for a clay facade element that one worker can assemble. Explore six wall designs in 3D with a section cut and an explode slider, tap parts for mass and material, and play an animated 14-step assembly with a figure, tools, times and risks. Also a chart of what one person can lift, twelve screened ideas and a ventilation-gap calculator. German page on a cobalt blue ground.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../fonts/barlow.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/controls/OrbitControls.js":"../lib/OrbitControls.js","three/addons/environments/RoomEnvironment.js":"../lib/RoomEnvironment.js"}}</script>
+</head>
+<body>
+<style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/" aria-current=page>Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html">Berichte</a></nav>
+<header class="band blue hero">
+  <div class="head"><h1>Eine Person baut die Wand</h1>
+  <p class="lead">Ich würde den <b>Stegträger mit Lehmschindeln</b> zuerst bauen. Zuerst hängt man einen trockenen Holzkern von <span data-n="V.STL.core:0"></span> kg ein, dann klemmt man fünf Lehmplatten von je rund 4 kg davor. Dazwischen bleibt ein Luftspalt, der die Wand trocken hält.</p></div>
+  <div class="seg" id="pickV" role="group" aria-label="Bauart"></div>
+  <div class="top">
+    <div class="rig"><div id="hero" class="stage"><p class="wait">3D-Modell wird aufgebaut</p></div><p id="tap" aria-live="polite"></p></div>
+    <div class="side">
+      <div id="facts" aria-live="polite"></div>
+      <div class="ctl">
+        <label for="cut">Aufschneiden<input id="cut" type="range" min="0" max="100" value="58"></label>
+        <label for="exp">Auseinanderziehen<input id="exp" type="range" min="0" max="100" value="26"></label>
+        <div class="seg" id="mode" role="group" aria-label="Art des Schnitts"><button type="button" data-v="0" aria-pressed="true">Schicht für Schicht</button><button type="button" data-v="1" aria-pressed="false">Glatter Schnitt</button></div>
+      </div>
+    </div>
+  </div>
+  <details id="plist"><summary>Alle Teile mit Gewicht</summary><div id="chips"></div><p class="small" id="chipnote"></p></details>
+</header>
+
+<nav class="scroll links" aria-label="Abschnitte"><a href="#warum">Warum dieser</a><a href="#bauen">So wird gebaut</a><a href="#heben">Was hebt eine Person?</a><a href="#spalt">Der Luftspalt</a><a href="#pruefen">Vorher prüfen</a><a href="#ideen">Zwölf Ideen</a></nav>
+
+<section class="band" id="warum"><h2>Warum dieser, und was er kostet</h2>
+  <div class="three" id="why"></div>
+  <h3 class="sub">Die drei Bauarten mit Luftspalt</h3>
+  <table class="stack" id="trio"></table>
+  <p class="small">Realistisch: mittlerer Wert, wenn Material, Feuchte und Fugen schwanken, darunter der Bereich von 90 % der Rechnungen. Grundwert: der beste Fall. U-Werte in W/m²K. Beim Schimmelindex gilt ab 3 als durchgefallen (angenommene Grenze). Gerechnet mit 38 cm Ziegel, Wien 2019, Westseite, Regen auf den Schindeln, 100 Luftwechsel je Stunde im Spalt und trockenen Matten. Kleiner Wert: Lehmplatte lässt Dampf gut durch (µ 8), großer Wert: schlecht (µ 18,5). Die Aerogelwand habe ich dafür nicht eigens gerechnet, Spalt und Schindel sind gleich.</p>
+</section>
+
+<section class="band blue" id="bauen"><h2>So baut es eine Person</h2>
+  <div class="seg" id="pickS" role="group" aria-label="Bauart"><button type="button" data-v="STL" aria-pressed="true">Stegträger mit Lehmschindeln</button><button type="button" data-v="N2L" aria-pressed="false">Schindelwand mit Luftspalt</button></div>
+  <div class="film">
+    <div class="rig2"><div id="stage" class="stage"><p class="wait">3D-Szene wird aufgebaut</p></div>
+      <div class="view"><button type="button" id="near" aria-pressed="false">Nah heran</button><button type="button" id="home">Blick zurück</button></div></div>
+    <div id="info"></div>
+  </div>
+  <div class="player">
+    <button type="button" id="prev" aria-label="Schritt zurück">Zurück</button><button type="button" id="play" class="go">Abspielen</button><button type="button" id="next" aria-label="Schritt weiter">Weiter</button>
+    <div class="time"><div id="ticks" role="group" aria-label="Schritte"></div><input id="scrub" type="range" min="0" max="13999" step="1" value="0" aria-label="Ablauf"></div>
+  </div>
+  <p class="small">Die Figur ist 1,75 m groß. Das Element sitzt im Bild 30 cm über dem Boden (Annahme, wegen Spritzwasser). Alle Minuten sind meine Schätzung, niemand hat das bisher gebaut. Das Trocknen der Lehmplatten kommt dazu.</p>
+</section>
+
+<section class="band tint" id="heben"><h2>Was hebt eine Person?</h2>
+  <p id="liftlead"></p>
+  <div class="seg" id="age" role="group" aria-label="Alter"></div>
+  <div id="lift"></div>
+  <p class="small" id="liftnote"></p>
+</section>
+
+<section class="band" id="spalt"><h2>Wann der Luftspalt nicht mehr hilft</h2>
+  <p id="gaplead"></p>
+  <div class="gap">
+    <div><svg id="gapsec" role="img" aria-label="Schnitt durch Schindel, Luftspalt, Bahn und Kern"></svg></div>
+    <div>
+      <label for="gN"><span>Luftwechsel im Spalt: <b id="gNo"></b></span><input id="gN" type="range" min="0" max="6" step="1" value="4"></label>
+      <div class="lab"><span id="l1">Lehmplatte bremst den Dampf</span><div class="seg" id="gM" role="group" aria-labelledby="l1"><button type="button" data-v="mu8" aria-pressed="true">wenig (µ 8)</button><button type="button" data-v="mu18" aria-pressed="false">stark (µ 18,5)</button></div></div>
+      <div class="lab"><span id="l2">Regen, der hinter die Bahn läuft</span><div class="seg" id="gL" role="group" aria-labelledby="l2"><button type="button" data-v="0" aria-pressed="true">keiner</button><button type="button" data-v="leak1" aria-pressed="false">1 %</button><button type="button" data-v="leak5" aria-pressed="false">5 %</button></div></div>
+      <div id="gres" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="chart"><h3>Schimmelindex der Dämmung, je nach Lüftung</h3><svg id="gapch" role="img" aria-label="Schimmelindex über dem Luftwechsel, Zahlen in der Tabelle darunter"></svg><div id="tip" hidden></div></div>
+  <details><summary>Die Zahlen als Tabelle</summary><table class="stack" id="gaptab"></table></details>
+  <h3 class="sub">Regeln für den Bau</h3>
+  <div class="three" id="rules"></div>
+</section>
+
+<section class="band blue" id="pruefen"><h2>Was vor dem Bau geprüft werden muss</h2>
+  <p>In dieser Reihenfolge. Fällt eine Prüfung durch, spart man sich die nächsten.</p>
+  <ol class="todo" id="todo"></ol>
+</section>
+
+<section class="band" id="ideen"><h2>Zwölf Ideen, eine bleibt übrig</h2>
+  <p>U-Werte hier nur für die Schichten, ohne Holz und Schrauben, ohne Mauer. Sie sind also zu günstig und taugen nur zum Vergleich untereinander.</p>
+  <table class="stack" id="ideas"></table>
+</section>
+
+<footer class="band tint"><p class="small">Nichts davon wurde gebaut oder geprüft. U-Werte aus stationären 3D-Finite-Elementen, mit Abaqus und EdelweissFE nachgerechnet. Tragkräfte von Klammern, Schrauben und Dübeln sind Annahmen. Das ist eine Studie, keine Statik für die Ausführung. Alle Bauarten im Vergleich stehen auf der <a id="lv">Vergleichsseite</a>, die Rechnung zur Feuchte auf der <a id="lf">Feuchte-Seite</a>. Klimadaten: GeoSphere Austria, CC BY 4.0. 3D-Bibliothek: three.js, MIT-Lizenz.</p></footer>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

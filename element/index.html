@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lehmwandelement 1250 × 600</title>
+<meta name="description" content="Interactive 3D study of a prefabricated clay, straw and wood-fibre facade element with steel and basalt fasteners. Explode and cut the element, see its computed temperature field and heat flow, play a cold snap and the assembly, and trade weight against U-value with sliders. Clay-coloured page in German and English. Also: wall panel configurator, thermal bridge explorer.">
+<link rel="icon" href="data:,">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../fonts/archivo.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/controls/OrbitControls.js":"../lib/OrbitControls.js","three/addons/environments/RoomEnvironment.js":"../lib/RoomEnvironment.js"}}</script>
+</head>
+<body>
+<style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/" aria-current=page>Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html">Berichte</a></nav>
+
+<header class="hero band">
+  <div class="top">
+    <nav class="scroll" id="nav">
+      <a href="#waerme"><span class="de">Wärmebild</span><span class="en">Heat</span></a>
+      <a href="#kaelte"><span class="de">Kälteeinbruch</span><span class="en">Cold snap</span></a>
+      <a href="#montage"><span class="de">Montage</span><span class="en">Assembly</span></a>
+      <a href="#entwurf"><span class="de">Entwurf</span><span class="en">Design</span></a>
+      <a href="#pruefung"><span class="de">Prüfung</span><span class="en">Checks</span></a>
+      <a href="#grenzen"><span class="de">Grenzen</span><span class="en">Limits</span></a>
+    </nav>
+    <div class="seg" role="group" aria-label="Sprache" data-aria-en="Language"><button type="button" data-lang="de" aria-pressed="true">DE</button><button type="button" data-lang="en" aria-pressed="false">EN</button></div>
+  </div>
+  <div class="lead">
+    <h1><span class="de">Das leichteste Lehmwandelement, das sich bauen lässt</span><span class="en">The lightest clay wall element that can be built</span></h1>
+    <p id="verdict"><span class="de">1250 × 600 mm, höchstens 200 mm dick, Ziel U ≤ 0,20 W/m²K, Befestigung mitgerechnet.</span><span class="en">1250 × 600 mm, at most 200 mm thick, target U ≤ 0.20 W/m²K, fasteners included.</span></p>
+  </div>
+  <div class="rig">
+    <div id="hero3d" class="stage"><p class="wait"><span class="de">3D-Modell wird aufgebaut</span><span class="en">Building the 3D model</span></p></div>
+    <svg id="leaders" aria-hidden="true"></svg>
+    <div id="layers" role="group" aria-label="Schichten ein- und ausblenden" data-aria-en="Show and hide layers"></div>
+    <div class="zoom"><button type="button" id="zin" aria-label="Näher" data-aria-en="Zoom in">+</button><button type="button" id="zout" aria-label="Weiter weg" data-aria-en="Zoom out">&minus;</button></div>
+  </div>
+  <div class="deck">
+    <div class="pick">
+      <div id="variant" aria-label="Variante" data-aria-en="Variant"></div>
+      <div id="ins" aria-label="Dämmstoff" data-aria-en="Insulation"></div>
+    </div>
+    <div class="slide">
+      <label for="cut"><span class="de">Aufschneiden</span><span class="en">Cut open</span></label><input type="range" id="cut" min="0" max="100" value="62">
+      <label for="explode"><span class="de">Auseinanderziehen</span><span class="en">Pull apart</span></label><input type="range" id="explode" min="0" max="100" value="0">
+    </div>
+    <div class="seg" id="views" role="group" aria-label="Ansichten" data-aria-en="Views">
+      <button type="button" data-view="all"><span class="de">Schrägbild</span><span class="en">Overview</span></button>
+      <button type="button" data-view="explode"><span class="de">Explosion</span><span class="en">Exploded</span></button>
+      <button type="button" data-view="corner"><span class="de">Ecke</span><span class="en">Corner</span></button>
+      <button type="button" data-view="back"><span class="de">Rückseite</span><span class="en">Back</span></button>
+    </div>
+  </div>
+  <dl class="keys">
+    <div><dt><span class="de">U-Wert Element allein</span><span class="en">U-value, element alone</span></dt><dd><b id="k-u">–</b> W/m²K</dd></div>
+    <div><dt><span class="de">U-Wert mit 38 cm Ziegel</span><span class="en">U-value with 38 cm brick</span></dt><dd><b id="k-uw">–</b> W/m²K</dd></div>
+    <div><dt><span class="de">Masse je Element</span><span class="en">Mass per element</span></dt><dd><b id="k-m">–</b> kg</dd></div>
+    <div><dt><span class="de">Aufschlag durch Befestigung</span><span class="en">Added by the fasteners</span></dt><dd><b id="k-loss">–</b></dd></div>
+  </dl>
+  <p id="k-range" class="small"></p>
+</header>
+
+<section id="waerme" class="band dark">
+  <h2><span class="de">Durch den M12 läuft die Wärme ab</span><span class="en">The M12 is where the heat escapes</span></h2>
+  <p class="sub"><span class="de">Gerechnetes Temperaturfeld bei −10 °C außen und 20 °C innen. Beide Blöcke werden an derselben Stelle aufgeschnitten; die Lichtpunkte folgen dem Wärmestrom, jeder trägt gleich viel Leistung.</span><span class="en">Computed temperature field at −10 °C outside and 20 °C inside. Both blocks are cut at the same position; the light points follow the heat flow, each carrying the same power.</span></p>
+  <div class="tools"><div id="f-left" aria-label="Linker Block" data-aria-en="Left block"></div><div id="f-mode" aria-label="Darstellung" data-aria-en="Display"></div><div id="f-view" aria-label="Ausschnitt" data-aria-en="Framing"></div></div>
+  <div class="fieldrig">
+    <div id="field3d" class="stage"></div>
+    <div class="tagrow" id="f-tags"></div>
+  </div>
+  <div class="slide wide">
+    <label for="f-x"><span class="de">Schnitt von der Seite</span><span class="en">Cut from the side</span></label><input type="range" id="f-x" min="0" max="300" step="1" value="150"><output id="f-xo" for="f-x"></output>
+    <label for="f-y"><span class="de">Schnitt von oben</span><span class="en">Cut from the top</span></label><input type="range" id="f-y" min="0" max="625" step="1" value="0"><output id="f-yo" for="f-y"></output>
+  </div>
+  <div id="f-scale" class="scale"></div>
+</section>
+
+<section id="kaelte" class="band">
+  <h2><span class="de">48 Stunden Kälteeinbruch</span><span class="en">A 48-hour cold snap</span></h2>
+  <p class="sub"><span class="de">Die Außenluft fällt schlagartig von 5 auf −10 °C. Waagrechter Streifen = senkrechter Schnitt durch die Bolzenachse, außen oben, Raum unten. Weiße Linie: 0 °C.</span><span class="en">The outside air drops at once from 5 to −10 °C. Each strip is the vertical section through the bolt axis turned on its side, outside at the top, room at the bottom. White line: 0 °C.</span></p>
+  <div id="transient"></div>
+</section>
+
+<section id="montage" class="band clay">
+  <h2><span class="de">Von der Werkbank an die Wand</span><span class="en">From the workbench to the wall</span></h2>
+  <div id="assembly"></div>
+</section>
+
+<section id="entwurf" class="band">
+  <h2><span class="de">Selbst entwerfen: Gewicht gegen U-Wert</span><span class="en">Design it yourself: weight against U-value</span></h2>
+  <div id="explorer"></div>
+</section>
+
+<section id="pruefung" class="band">
+  <h2><span class="de">Rechnen drei Programme dasselbe?</span><span class="en">Do three solvers agree?</span></h2>
+  <div id="solvers"></div>
+  <h2><span class="de">Hält die Befestigung?</span><span class="en">Does the fixing hold?</span></h2>
+  <div id="checks"></div>
+</section>
+
+<section id="waage" class="band clay">
+  <h2><span class="de">Wo Gewicht und Wärme bleiben</span><span class="en">Where weight and heat go</span></h2>
+  <div id="falls"></div>
+</section>
+
+<section id="grenzen" class="band dark">
+  <h2><span class="de">Was die Studie nicht verschweigt</span><span class="en">What this study does not hide</span></h2>
+  <div id="limits"></div>
+</section>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

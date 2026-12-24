@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Moisture: results and hand calculations</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="../fonts/barlow.css"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="report.css"></head><body><style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html" aria-current=page>Berichte</a></nav><div class="doc"><nav aria-label="Reports"><a href="solvers.html">Heat: Abaqus, EdelweissFE/Marmot, own FE</a><a href="hygro_solvers.html">Moisture: codes compared</a><a href="hygro.html" aria-current=page>Moisture: results and hand calculations</a><a href="hygro_data.html">Moisture: material and climate data</a><a href="structure.html">Structure and buildability</a><a href="optimizer.html">Optimiser</a><a href="neu.html">New variants for one worker</a><a href="verify2.html">Checks of the alternatives</a><a href="fadenwand.html">Thread wall</a><a href="sensitivity_params.html">Parameter ranges</a><a href="sensitivity_thermal.html">Sensitivity: heat</a><a href="sensitivity_structure.html">Sensitivity: structure</a></nav><main><p class="small">Working report. Scripts named here (src/…) and raw runs (runs/…) are not part of this site. Codes of the walls: BR brief steel, HY hybrid, ST I-joist, KL cross battens, DP wood-fibre board, F1/F2 thread wall, STL I-joist with clay shingles, N1 to N4 further variants.</p><h1 id="heat-and-moisture-own-solver-hand-calculations-results">Heat and moisture: own solver, hand calculations, results</h1>
+<h2 id="api-for-neu-and-codes-srchygropy">API (for NEU and CODES), <code>src/hygro.py</code></h2>
+<pre><code class="language-python">import hygro as h, hygro_data as H
+r = h.run1d(H.stack('ST', 'brick38'), clim, years=3, rain=1)        # any layer list [(material, m[, options])], outside -&gt; inside
+s = h.summary(r)                                                    # criteria per layer, frost cycles, U with moisture, mass and energy balance
+T, phi = h.probe(r, z=.018)                                         # hourly series at the node next to z
+r = h.run2d(stack, boxes=[(0, .02, .018, .042, 'spruce')], x=[0, .145], clim)      # section with timber; axisym=True: x = radius (screw, dowel)
+m = h.hexmesh('ST', 'alone')                                        # real 3D quarter model; or any dict(nodes, hexes, mat, ext, int)
+r = h.steady3d(m, -5, .8, 20, .5, condense=True)                    # steady; condense=True = 3D Glaser with p_v &lt;= p_s
+r = h.transient3d(m, [3600.]*24, (-5, .8, 20, .5), T0=20, phi0=.8)  # level V, monolithic; r['T'], r['phi'] = (step, node)
+</code></pre>
+<ul>
+<li><strong>Layer options</strong> (third tuple entry): <code>phi</code> or <code>w</code> (kg/m3) = initial state; <code>lam</code>, <code>mu</code>, <code>Aw</code>... = overrides. <code>('sheet', 0, {'sd': .5})</code> = vapour sheet at that place.</li>
+<li><strong>Surface options</strong> of <code>run1d</code> / <code>run2d</code>: <code>sd_e</code>, <code>sd_i</code> paint (s_d in m), <code>rain</code> = factor on the climate rain (1 = unprotected plaster, 0 = protected; 0.5 building face and 0.7 adhesion are already in the climate), <code>sol_abs</code>, <code>leak</code> (m3/(m2 h)) with <code>leak_z</code>, <code>start</code> (hour of the year), <code>phi0</code>, <code>level='V'|'R'</code>, <code>data='lo'|'base'|'hi'</code>.</li>
+<li><strong>Climate</strong>: dict of arrays <code>T, rh, sol, rain, Ti, rhi</code> (hourly; rain in kg/(m2 h) that adheres to the wall). <code>h.climate_const(...)</code>, <code>h.climate("normal", "W")</code> = Vienna, <code>h.climate_synthetic()</code>; <code>h.coarsen(clim, 3)</code> with <code>dt=3*3600</code> for 3 h steps.</li>
+<li><strong>New material</strong>: put it into <code>hygro_data</code>, or pass <code>over={name: dict(rho, c, lam, mu, w80)}</code> (linear storage).</li>
+<li><strong>Level V</strong>: w = K phi with K = w80/0.8, p_s = 2336.951 Pa x exp(5308.51 (1/293.15 - 1/T)), so Marmot D1 = 2e-10 x 2336.951 / mu at T_ref = 20 C, Q_D/R = Theta_v, ell = 2.5e6.
+  <code>interp='p'</code>: nodal p_v interpolated (as Abaqus, normalised concentration). <code>interp='gauss'</code>: phi and T interpolated, p_s at the Gauss points (as Marmot DC3D8TH). <code>Hex(m, lumped=True)</code> for lumped storage.</li>
+<li>F2 in 3D needs <code>over=h.AIRLEAVES</code> (smeared leaf core). The ST mesh still has five laths.</li>
+<li>Cost: 1D 6 s per year (hourly), 3D ST (35k nodes) about 4 s per step.</li>
+</ul>
+<h2 id="results-in-short">Results in short</h2>
+<p>Reference: 38 cm masonry behind the element, Vienna 2019, west wall, normal indoor load. Every statement holds for clay plaster mu 8 (norm) and mu 18.5 (highest measured) unless it says otherwise.
+Climate data in all figures and tables: GeoSphere Austria, CC BY 4.0.</p>
+<ul>
+<li><strong>Rain decides, not the variant.</strong> Without rain all seven variants stay dry in the field: no wood rot conditions, mould index at the insulation at most 0.6 (limit 3, assumed) on the west side and 1.0 on the north, no wet frost.
+  With bare clay plaster on the west side all seven fail: the insulation stays above the rot curve for 180 to 270 days a year, the mould index reaches 3.5 to 5.3, and the plaster freezes wet 14 to 17 times.</li>
+<li><strong>What works:</strong> ventilated cladding in front of the plaster, or a paint with W &lt;= 0.03 kg/(m2 h^0.5) and s_d &lt;= 0.02 m. Both pass for either mu if the element is mounted dry (section 6). <strong>What does not work:</strong> eave that halves the rain, lime wash, lime render, ordinary repellent paint (W 0.1), and above all dense acrylic paint.</li>
+<li><strong>Mount dry.</strong> Almost all mould growth in the rain-free runs happens in the first winter and comes from the assumed start at 80 % rh (spruce 16 mass-%). With a start at 60 % (spruce 11 mass-%) the index stays near 0, also at crossing laths, where the damp start gives 5.9.</li>
+<li><strong>Wet fill is the third problem.</strong> 35 mm of wet light clay against masonry keeps the insulation above 80 % rh for 2 to 9 months and brings the mould index to 2 to 5. Dry clay boards or a dried fill: none of it.</li>
+<li>Diffusion from the room is harmless with masonry behind. For the element alone with mu 18.5 and a humid room, ST and DP exceed the rot curve on 64 and 12 days a year; a vapour brake of s_d 0.5 m on the warm side fixes both.</li>
+<li>U with real moisture is <strong>lower</strong> than the nominal value as long as the wall is protected (ST 0.188 against 0.204 for the layers), because the nominal lambda belongs to 80 % rh. Bare plaster in rain costs 0.013 to 0.021.</li>
+</ul>
+<p><img loading="lazy" alt="rain" src="bilder/hygro_fig_rain.png" /></p>
+<h2 id="1-theory-in-one-page">1 Theory in one page</h2>
+<p>Two balances, unknowns T and relative humidity phi. Vapour pressure p_v = phi p_s(T).</p>
+<pre><code>heat:      rho c dT/dt = div( lambda grad T ) + L_v div( delta_a/mu grad p_v )
+moisture:  dw/dt       = div( delta_a/mu grad p_v ) + div( D_phi grad phi )
+</code></pre>
+<ul>
+<li><code>delta_a</code> = 2e-10 kg/(m s Pa), <code>L_v</code> = 2.5e6 J/kg. Films: h 25 / 7.7 W/(m2 K), beta 1e-7 / 2.5e-8 kg/(m2 s Pa).</li>
+<li>1D and 2D: finite volumes on a graded grid, unknowns at the nodes, implicit steps of 1 h (2D: 3 h), full Newton. The water content w(phi) itself is balanced, so no water is lost by linearisation. Above phi = 1 the storage curve continues steeply and p_v stays at saturation.</li>
+<li>Liquid: between two nodes of one material the flux is the difference of the integral of D_phi, so the strong nonlinearity is integrated exactly. Without rain D_phi is divided by 10 (redistribution, assumed).</li>
+<li>Rain: all rain that adheres is offered to the surface. The surface takes it until it is saturated, the rest runs off. A paint limits the uptake to W (sqrt(n) - sqrt(n-1)) in hour n of a rain event.</li>
+<li>3D: hexes of the heat model, nodal p_v, heat and moisture solved together. Steady state with condensation: p_v &lt;= p_s everywhere, solved as an obstacle problem (Glaser in 3D).</li>
+<li>Not modelled: hysteresis, heat of freezing, night radiation to the sky, water running down and collecting at joints, cracks, <strong>washing out of the clay plaster</strong>, salts.</li>
+</ul>
+<h2 id="2-verification">2 Verification</h2>
+<p><code>src/hygro_bench.py</code> -&gt; <code>bench.json</code>.</p>
+<p><strong>EN 15026 benchmark</strong> (thick wall, 20 C / 50 % -&gt; 30 C / 95 %). Norm limits: 2.5 % for water, 1 % for temperature.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>water, largest deviation</th>
+<th>temperature</th>
+<th>mass balance</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>own solver</td>
+<td>0.24 %</td>
+<td>0.11 %</td>
+<td>1e-10</td>
+</tr>
+<tr>
+<td>own solver, grid and steps halved</td>
+<td>0.13 %</td>
+<td>0.06 %</td>
+<td>2e-10</td>
+</tr>
+<tr>
+<td>own similarity solution (ordinary differential equations in x/sqrt(t), no use of the solver)</td>
+<td>0.08 %</td>
+<td>0.03 %</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>Material laws from the WUFI benchmark report (Fraunhofer IBP). The reference numbers are tables B.1 and B.2 of EN 15026:2023 <strong>as reprinted in a validation report</strong> (docs.betterbuilding.io); I did not have the standard. The similarity solution confirms them independently.</p>
+<p><img loading="lazy" alt="benchmark" src="bilder/hygro_fig_bench.png" /></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>test</th>
+<th>result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>slab with film on both sides against the series solution</td>
+<td>error 5.9e-4 in phi (40 cells, 1 h), 1.5e-4 (80 cells, 15 min)</td>
+</tr>
+<tr>
+<td>steady state against the hand formula, ST DP BR with masonry</td>
+<td>1e-13 in T and phi</td>
+</tr>
+<tr>
+<td>3D hexes with layers only against 1D, 24 h transient</td>
+<td>4e-10 K, 1e-10 in phi</td>
+</tr>
+<tr>
+<td>1D condensate against <code>verify2_heat.glaser</code></td>
+<td>identical</td>
+</tr>
+<tr>
+<td>ST with rain, 30 min and half the cell size against 1 h standard</td>
+<td>201 / 201 days above the rot curve, mould 5.21 / 5.21, water taken up 264 / 263 kg/m2 in 2 years</td>
+</tr>
+<tr>
+<td>the same with the coarse 3 h grid of the 2D runs</td>
+<td>200 days, 5.21, 267 kg/m2</td>
+</tr>
+<tr>
+<td>all 292 annual runs</td>
+<td>mass error at most 0.0007 kg/m2 in 3 years, energy error 6e-7</td>
+</tr>
+</tbody>
+</table></div>
+<p>The comparison with Abaqus and EdelweissFE is in <a href="hygro_solvers.html">hygro_solvers</a>.</p>
+<h2 id="3-hand-calculations">3 Hand calculations</h2>
+<p><code>src/hygro_hand.py</code> -&gt; <code>glaser.json</code> (all variants, paths, both scopes, both mu), <code>hand.json</code>.</p>
+<h3 id="31-glaser-worked-example-st-between-the-timber-element-alone-mu-8">3.1 Glaser, worked example: ST between the timber, element alone, mu 8</h3>
+<p>Winter for 90 days: outside -5 C, 80 %; room 20 C, 50 %; R_si 0.25, R_se 0.04 (DIN 4108-3 style, climate from memory).</p>
+<ol>
+<li>Resistances R = t/lambda and s_d = mu t from outside: plaster 0.0165 and 0.120 m; reed 0.046 and 0.006; wood fibre 3.868 and 0.294; light clay 0.140 and 0.175. Sum with films <strong>R = 4.361</strong>, <strong>s_d = 0.595 m</strong>.</li>
+<li>Heat flux q = 25 / 4.361 = 5.73 W/m2. Temperature at the back of the plaster: -5 + 5.73 (0.04 + 0.0165) = <strong>-4.68 C</strong>, saturation pressure p_s = <strong>412 Pa</strong>.</li>
+<li>Vapour pressures in the air: outside 0.8 x 401 = 321 Pa, room 0.5 x 2337 = 1168 Pa.</li>
+<li>Straight line between them at the back of the plaster (s_d = 0.12): 321 + 847 x 0.12/0.595 = 492 Pa &gt; 412 Pa. <strong>Condensation there.</strong></li>
+<li>Vapour arriving from the room: 2e-10 (1168 - 412)/(0.595 - 0.12) = 3.18e-7; leaving to the outside: 2e-10 (412 - 321)/0.12 = 1.52e-7 kg/(m2 s).</li>
+<li>Condensate: (3.18 - 1.52)e-7 x 90 x 86400 = <strong>1.29 kg/m2</strong> &gt; 1.0: not allowed.</li>
+<li>Summer, 90 days, 1700 Pa in the wet plane, 1200 Pa on both sides: 2e-10 x 500 (1/0.12 + 1/0.475) x 7.776e6 = <strong>8.1 kg/m2</strong>: it would dry six times over.</li>
+</ol>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>condensate kg/m2, element alone</th>
+<th>field, mu 8</th>
+<th>field, mu 18.5</th>
+<th>3D with all parts, mu 8</th>
+<th>3D, mu 18.5</th>
+<th>largest local value 3D, mu 8</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR</td>
+<td>0.84</td>
+<td>0.73 (fill is the same clay)</td>
+<td>0.71</td>
+<td>0.63</td>
+<td>1.7</td>
+</tr>
+<tr>
+<td>HY</td>
+<td>1.29</td>
+<td>1.96</td>
+<td>1.19</td>
+<td>1.86</td>
+<td>3.8 at the outer plates</td>
+</tr>
+<tr>
+<td>ST</td>
+<td>1.29</td>
+<td>1.96</td>
+<td>0.98</td>
+<td>1.61</td>
+<td>2.8 behind the laths</td>
+</tr>
+<tr>
+<td>KL</td>
+<td>1.29</td>
+<td>1.96</td>
+<td>0.89</td>
+<td>1.52</td>
+<td>1.5</td>
+</tr>
+<tr>
+<td>DP</td>
+<td>0.68</td>
+<td>1.37</td>
+<td>0.68</td>
+<td>1.36</td>
+<td>0.7</td>
+</tr>
+<tr>
+<td>F1</td>
+<td>1.29</td>
+<td>1.96</td>
+<td>1.26</td>
+<td>1.94</td>
+<td>1.3</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>0</td>
+<td>0.46</td>
+<td>0</td>
+<td>0.45</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>With 38 cm masonry the field and the 3D model have no condensate in any variant. Only the 1D section through a lath gives 0.15 (ST) and 0.13 (KL), which dries.</li>
+<li>3D against hand: where the parts are small (DP, F1, F2) they agree within 2 %. ST, KL and HY and BR are 8 to 31 % lower on average, because timber and steel cover part of the area and hold vapour back; behind laths and plates more collects locally.
+  The 1D section through a lath (2.4 kg/m2) lies near the largest 3D value (2.8), so it is <strong>not</strong> always on the safe side.</li>
+<li>Monthly method EN ISO 13788 with the Vienna ten-year climate: ST alone 0.05 (mu 8) and 0.94 kg/m2 (mu 18.5), always dry again in summer. The 90-day block is much harsher than Vienna.</li>
+<li>Computed year: ST alone without rain reaches at most 88 % rh (mu 8) and 94 % (mu 18.5) behind the plaster. Glaser says 1.29 kg/m2 of water, the year says none. Reasons: Vienna is milder than -5 C for 90 days, the sun dries the plaster, and the plaster and the wood fibre store vapour in their pores.</li>
+</ul>
+<p><img loading="lazy" alt="Glaser" src="bilder/hygro_fig_glaser.png" /></p>
+<h3 id="32-how-long-does-the-wet-clay-need-to-dry">3.2 How long does the wet clay need to dry?</h3>
+<p>Water to lose = t (0.95 wf - w80): plaster 15 mm <strong>3.2 kg/m2</strong>, light clay 35 mm <strong>9.2 kg/m2</strong>.
+Step A, surface still wet: g = beta (p_s(T_surface) - p_air), with the surface cooler than the air because evaporation costs heat. Step B, surface dry: the vapour has to pass half the layer. Half of the water in each step.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>hand</th>
+<th>computed, ST: insulation face below 80 % rh</th>
+<th>why different</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>plaster, April</td>
+<td>10 days</td>
+<td>6 days</td>
+<td>probably water is still sucked to the surface in step B</td>
+</tr>
+<tr>
+<td>plaster, October</td>
+<td>22 days</td>
+<td>10 days alone, 118 days with masonry</td>
+<td>probably the same; with masonry the winter humidity itself lies near 80 %, 71 days above it in the first year, 56 without any wet clay</td>
+</tr>
+<tr>
+<td>fill, element alone, open to the room</td>
+<td>28 days</td>
+<td>26 days</td>
+<td>good agreement</td>
+</tr>
+<tr>
+<td>fill against masonry, October</td>
+<td>143 to 171 days</td>
+<td>94 days (DP 163, F2 270)</td>
+<td>probably: the hand value sends all water out through the insulation; the masonry sucks more than its hygroscopic share</td>
+</tr>
+<tr>
+<td>fill against masonry, April</td>
+<td>135 to 162 days</td>
+<td>99 days (DP 143, F2 246)</td>
+<td>same; F2 and DP are tighter than wood fibre</td>
+</tr>
+</tbody>
+</table></div>
+<p>Hand value for the fill against masonry: T there 17.9 C, p_s 2046 Pa, outside 741 Pa, s_d outwards 0.42 m: g = 2e-10 x 1305/0.42 = 6.2e-7 kg/(m2 s) = 0.053 kg/(m2 day).</p>
+<h3 id="33-how-deep-does-a-change-reach">3.3 How deep does a change reach?</h3>
+<p>d = sqrt(D T / pi), moisture D = delta_a p_s / (mu dw/dphi) at 10 C, heat D = lambda/(rho c).</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>depth in mm</th>
+<th>moisture, day</th>
+<th>moisture, year</th>
+<th>heat, day</th>
+<th>heat, year</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>clay plaster</td>
+<td>4.5</td>
+<td>86</td>
+<td>118</td>
+<td>2250</td>
+</tr>
+<tr>
+<td>light clay</td>
+<td>5.5</td>
+<td>106</td>
+<td>93</td>
+<td>1770</td>
+</tr>
+<tr>
+<td>wood fibre</td>
+<td>13</td>
+<td>242</td>
+<td>91</td>
+<td>1740</td>
+</tr>
+<tr>
+<td>spruce across</td>
+<td>0.8</td>
+<td>15</td>
+<td>53</td>
+<td>1010</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Moisture reaches much less deep than heat: 7 times less in wood fibre, 26 times in clay plaster. The day's humidity dies out inside the plaster, only weather over weeks reaches the insulation. A lath of 24 mm follows the season only at its surface.</li>
+<li>Check for the plaster at 15 mm: hand 3.6 % of the daily swing is left, 12.7 h late; solver 3.5 %, 12.6 h.</li>
+</ul>
+<h3 id="34-rain-by-hand">3.4 Rain by hand</h3>
+<ul>
+<li>The plaster can take 15 mm x (250 - 26) = <strong>3.4 kg/m2</strong>. The west wall is offered 174 kg/m2 a year, on average 0.30 kg/m2 per rain hour: <strong>after 11 hours of rain the plaster is full.</strong> 17 rain events in 2019 are larger than that, the largest brings 15.6 kg/m2.</li>
+<li>In winter a plaster that is wet only behind dries through half its thickness with 0.063 kg/m2 per day, about 11 kg/m2 in the winter half-year. The solver gives the same limit: 6 kg/m2 a year is harmless, 10 kg/m2 is not, 130 kg/m2 (bare plaster) is hopeless.</li>
+</ul>
+<h2 id="4-a-year-in-vienna">4 A year in Vienna</h2>
+<p><code>src/hygro_run.py annual</code> -&gt; <code>annual.json</code> (292 runs in 1D), figures from <code>src/hygro_figs.py</code>. Start 1 October at 80 % rh, three years, last year shown; the mould index is the highest of the three years.
+Between the timber HY, KL and F1 have the same layers as ST, so one calculation counts for all four.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>with 38 cm masonry, mu 8 / 18.5</th>
+<th>mould index at the insulation</th>
+<th>days above the rot curve</th>
+<th>highest rh there</th>
+<th>wet frosts of the plaster</th>
+<th>U layers, nominal -&gt; with moisture</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>no rain</strong> ST HY KL F1</td>
+<td>0.1 / 0.6</td>
+<td>0 / 0</td>
+<td>0.84 / 0.86</td>
+<td>0</td>
+<td>0.204 -&gt; 0.188 / 0.190</td>
+</tr>
+<tr>
+<td>BR</td>
+<td>0.1 / 0.3</td>
+<td>0 / 0</td>
+<td>0.84 / 0.86</td>
+<td>0</td>
+<td>0.209 -&gt; 0.192 / 0.193</td>
+</tr>
+<tr>
+<td>DP</td>
+<td>0.1 / 0.4</td>
+<td>0 / 0</td>
+<td>0.83 / 0.83</td>
+<td>0</td>
+<td>0.225 -&gt; 0.210 / 0.211</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>0.0 / 0.1</td>
+<td>0 / 0</td>
+<td>0.84 / 0.84</td>
+<td>0</td>
+<td>0.175 -&gt; 0.174 / 0.174</td>
+</tr>
+<tr>
+<td><strong>bare plaster, west</strong> ST HY KL F1</td>
+<td>5.2 / 5.3</td>
+<td>201 / 264</td>
+<td>1.00</td>
+<td>14 / 15</td>
+<td>-&gt; 0.201 / 0.211</td>
+</tr>
+<tr>
+<td>BR</td>
+<td>5.2 / 5.3</td>
+<td>200 / 264</td>
+<td>1.00</td>
+<td>14 / 15</td>
+<td>-&gt; 0.205 / 0.214</td>
+</tr>
+<tr>
+<td>DP</td>
+<td>5.2 / 5.3</td>
+<td>195 / 268</td>
+<td>1.00</td>
+<td>14 / 15</td>
+<td>-&gt; 0.221 / 0.230</td>
+</tr>
+<tr>
+<td>F2 (leaves)</td>
+<td>3.5 / 4.6</td>
+<td>179 / 238</td>
+<td>1.00</td>
+<td>15 / 17</td>
+<td>-&gt; 0.174 / 0.175</td>
+</tr>
+</tbody>
+</table></div>
+<p>These U-values are for the layers without fasteners. The correction by moisture applies to the 3D values in the same proportion only roughly.
+Wet frost: rule of WTA 6-5 for masonry, used here for clay plaster by assumption. "Highest rh" is an hourly value.</p>
+<p><img loading="lazy" alt="year" src="bilder/hygro_fig_year.png" /></p>
+<p><strong>Other influences, ST with masonry</strong></p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>mould index</th>
+<th>days above the rot curve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>bare plaster, north wall</td>
+<td>3.2</td>
+<td>121</td>
+</tr>
+<tr>
+<td>bare plaster, 2017 (cold) / 2024 (wet)</td>
+<td>5.1 / 5.1</td>
+<td>201 / 206</td>
+</tr>
+<tr>
+<td>building-face factor for rain 0.25 / 0.5 / 1.0</td>
+<td>2.6 / 5.2 / 5.3</td>
+<td>123 / 201 / 258</td>
+</tr>
+<tr>
+<td>10 % of the rain gets in, mu 8 / 18.5</td>
+<td>0.3 / 1.1</td>
+<td>15 / 32</td>
+</tr>
+<tr>
+<td>1.4 % of the rain gets in</td>
+<td>0.1 / 0.6</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>bare plaster, material data <code>lo</code> / <code>hi</code></td>
+<td>3.5 / 5.3</td>
+<td>144 / 363</td>
+</tr>
+<tr>
+<td>bare plaster, redistribution not reduced / 1 %</td>
+<td>4.5 / 5.3</td>
+<td>138 / 232</td>
+</tr>
+<tr>
+<td>bare plaster, reed mat that does not suck</td>
+<td>4.7</td>
+<td>170</td>
+</tr>
+<tr>
+<td>no rain, humid room (40 to 70 %), mu 8 / 18.5</td>
+<td>0.1 / 0.6</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>no rain, leak of room air 0.01 / 0.05 / 0.2 m3/(m2 h)</td>
+<td>0.1 / 0.1 / 0.3</td>
+<td>0 / 0 / 0</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The verdict "bare plaster fails" survives every change of the assumptions. With the <code>hi</code> data the wall even gets wetter each year (U 0.41 in year three).</li>
+<li>The reed mat is judged as untreated plant (very sensitive class, assumed). Without rain it reaches 0.2 (mu 8) and 1.6 (mu 18.5), on a north wall 3.2 and behind cladding 4.4 with mu 18.5. All of that is growth of the <strong>first winter</strong> after a start at 80 % rh; see section 6. The mu of the clay plaster should still be measured.</li>
+<li>Leaks: 0.05 m3/(m2 h) is the order of magnitude of a normally tight wall (from memory). Even 0.2 stays below the limit with masonry; alone it touches the rot curve on one day.</li>
+<li>Room side: highest rh at the inner surface 0.64, humid room 0.74. Limit 0.80.</li>
+</ul>
+<p><strong>Element alone, no rain:</strong> all fine with a normal room (highest rh 0.88 with mu 8, 0.94 with mu 18.5). With a humid room and mu 18.5 the insulation is above the rot curve on 64 days (ST), 12 (DP), 0 (F2). A vapour brake of s_d 0.5 m between insulation and fill brings all to 0.</p>
+<h3 id="what-protects-the-wall-st-with-masonry-west-full-rain-mu-8-185">What protects the wall? (ST with masonry, west, full rain, mu 8 / 18.5)</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>water taken in, kg/m2 a year</th>
+<th>mould index</th>
+<th>days above the rot curve</th>
+<th>wet frosts</th>
+<th>verdict</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>bare clay plaster</td>
+<td>132</td>
+<td>5.2 / 5.3</td>
+<td>201 / 264</td>
+<td>14 / 15</td>
+<td>fails</td>
+</tr>
+<tr>
+<td>eave, half the rain</td>
+<td>80</td>
+<td>2.6 / 5.2</td>
+<td>123 / 196</td>
+<td>9 / 10</td>
+<td>fails</td>
+</tr>
+<tr>
+<td>lime wash (sucks, W 2)</td>
+<td>116</td>
+<td>5.2 / 5.2</td>
+<td>179 / 243</td>
+<td>13 / 15</td>
+<td>fails</td>
+</tr>
+<tr>
+<td>lime render instead of clay</td>
+<td>133</td>
+<td>5.2</td>
+<td>182</td>
+<td>11</td>
+<td>fails</td>
+</tr>
+<tr>
+<td>repellent paint, worn (W 0.5, s_d 0.05)</td>
+<td>54</td>
+<td>5.3 / 5.3</td>
+<td>256 / 319</td>
+<td>25 / 24</td>
+<td>worse than bare</td>
+</tr>
+<tr>
+<td>silicate-silicone paint (W 0.1, s_d 0.05)</td>
+<td>19</td>
+<td>2.0 / 2.5</td>
+<td>78 / 112</td>
+<td>11 / 13</td>
+<td>fails</td>
+</tr>
+<tr>
+<td>very good paint (W 0.05, s_d 0.05)</td>
+<td>10</td>
+<td>1.1 / 1.7</td>
+<td>25 / 42</td>
+<td>0</td>
+<td>not enough</td>
+</tr>
+<tr>
+<td><strong>very good paint (W 0.03, s_d 0.02)</strong></td>
+<td>6</td>
+<td>0.2 / 1.0 (reed 0.5 / 3.6, first winter)</td>
+<td>0 / 0</td>
+<td>0</td>
+<td>works as long as it has no cracks</td>
+</tr>
+<tr>
+<td>dense acrylic paint (W 0.05, s_d 1.0)</td>
+<td>10</td>
+<td>5.3 / 5.3</td>
+<td>362 / 362</td>
+<td>22</td>
+<td>worst: the wood fibre collects water year after year</td>
+</tr>
+<tr>
+<td><strong>ventilated cladding</strong> (no rain, no sun)</td>
+<td>0</td>
+<td>0.4 / 1.3 (reed 0.9 / 4.4, first winter)</td>
+<td>0 / 0</td>
+<td>0</td>
+<td>works, robust</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>DP, F2 and BR rank the coats in the same order (<code>annual.json</code>).</li>
+<li>All W and s_d values are typical orders of magnitude, not product data. The uptake law restarts after 6 dry hours; that is a rough model, so read the paint rows as a ranking.</li>
+<li>A paint on clay plaster cracks and wears. The rows "very good paint" and "worn" show that it then becomes worse than no paint. <strong>I would not rely on paint on a west wall.</strong></li>
+<li>The cladding case is simplified: outdoor air in front of the plaster, no gap resistance. It equals the ventilated panels of <a href="neu.html">neu</a> (N2L).</li>
+</ul>
+<p><img loading="lazy" alt="coats" src="bilder/hygro_fig_coats.png" /></p>
+<h2 id="5-mounted-wet">5 Mounted wet</h2>
+<p><code>src/hygro_run.py drying</code> -&gt; <code>drying.json</code>. Wet clay starts at 95 % of its free saturation; no rain, two years, mu 8.
+Mould index: <code>sensitive</code> class at the inner face of the insulation, where the fill touches it.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>with 38 cm masonry</th>
+<th>plaster + 35 mm fill wet, Oct</th>
+<th>Apr</th>
+<th>only 20 mm bedding wet, Oct</th>
+<th>Apr</th>
+<th>only plaster wet, Oct / Apr</th>
+<th>all dry</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ST HY KL F1: days until &lt; 80 %</td>
+<td>94</td>
+<td>99</td>
+<td>60</td>
+<td>74</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>mould index</td>
+<td>2.8</td>
+<td><strong>3.1</strong></td>
+<td>1.0</td>
+<td>0.8</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>BR: days</td>
+<td>60</td>
+<td>89</td>
+<td>35</td>
+<td>28</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>mould index</td>
+<td>1.9</td>
+<td>1.9</td>
+<td>0.5</td>
+<td>0.5</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>DP: days</td>
+<td>163</td>
+<td>143</td>
+<td>65</td>
+<td>93</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>mould index</td>
+<td><strong>3.1</strong></td>
+<td><strong>3.7</strong></td>
+<td>1.1</td>
+<td>1.2</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>F2: days</td>
+<td>270</td>
+<td>246</td>
+<td>152</td>
+<td>154</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>mould index</td>
+<td><strong>4.6</strong></td>
+<td><strong>4.8</strong></td>
+<td><strong>3.5</strong></td>
+<td><strong>3.5</strong></td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The water also wanders outwards. In October it meets the cold plaster: with the full wet fill the outer face of the insulation in ST is above 95 % rh for 103 days (mould index 2.0, mu 18.5: 3.5). In April it is above 95 % for 3 days only.</li>
+<li>Element alone: the fill dries to the room in 20 to 29 days, mould index 1.2 to 1.8.</li>
+<li>A vapour brake of s_d 2 m between fill and insulation shortens the wet phase in ST from 94 to 61 days, but keeps more water in the masonry after a year (4.2 instead of 3.3 kg/m2). It is no substitute for dry clay.</li>
+<li>Untreated timber next to the wet fill (cleat, 2D section) reaches mould index 6, planed wood would be lower.</li>
+<li><strong>Fix: dry clay boards or a fill that has dried in the workshop. If a wet bedding is needed, at most 20 mm, in spring, and not for F2.</strong> Better plaster in the workshop too: it dries in 6 to 10 days there.</li>
+</ul>
+<p><img loading="lazy" alt="drying" src="bilder/hygro_fig_drying.png" /></p>
+<h2 id="6-critical-sections-in-2d-and-the-start-moisture">6 Critical sections in 2D, and the start moisture</h2>
+<p><code>src/hygro_run.py paths</code> -&gt; <code>annual_2d.json</code> (54 runs: timber sections as plane strips; bolts, screws and dowels as circular cells, 3 h steps, two years), <code>start</code> -&gt; <code>annual_2d_start.json</code>.
+Start at 80 % rh. mu 8 / 18.5, no rain, with masonry:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>section</th>
+<th>highest rh at wood or insulation</th>
+<th>mould index, worst wood part</th>
+<th>days above the rot curve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>BR bolt and plates</td>
+<td>0.84 / 0.86</td>
+<td>0.2 / 0.7 (reed)</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>DP screw</td>
+<td>0.83 / 0.83</td>
+<td>0.2 / 1.0 (reed)</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>F1 dowel</td>
+<td>0.84 / 0.86</td>
+<td>0.2 / 1.7 (reed)</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>F2 dowel</td>
+<td>0.85 / 0.84</td>
+<td>0.1 / 0.3 (reed)</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>HY bolt and outer plate</td>
+<td>0.90 / 0.93</td>
+<td>0.4 / 2.9 (reed)</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>KL lath + cleat</td>
+<td>0.83 / 0.85</td>
+<td>0.2 / 2.2 (reed)</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>ST lath + cleat</td>
+<td>0.84 / 0.86</td>
+<td>0.9 / <strong>4.0</strong> (spruce)</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>ST lath crossing the joist</td>
+<td>0.90 / 0.91</td>
+<td><strong>5.9 / 5.9</strong> (spruce)</td>
+<td>0 / 0</td>
+</tr>
+<tr>
+<td>KL lath crossing the batten</td>
+<td>0.96 / 0.96</td>
+<td><strong>5.9 / 5.9</strong> (spruce)</td>
+<td>6 / 10</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>The high values come from the start, not from the use.</strong> At 80 % rh the spruce holds 16 mass-%. It is thick and tight, so it needs one to two years to dry, and on the way its moisture gathers at the cold face behind the lath.</li>
+</ul>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>mould index in year 1 / 2 / 3, mu 18.5</th>
+<th>start 80 % rh (spruce 16 mass-%)</th>
+<th>start 60 % rh (spruce 11 mass-%)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ST lath crossing the joist, spruce</td>
+<td>5.9 / 3.9 / 0</td>
+<td>0.01 / 0 / 0</td>
+</tr>
+<tr>
+<td>KL lath crossing the batten, spruce</td>
+<td>5.9 / 4.2 / 1.2</td>
+<td>0 / 0 / 0</td>
+</tr>
+<tr>
+<td>ST lath + cleat, spruce</td>
+<td>4.0 / 0.5 / 0</td>
+<td>0.01 / 0 / 0</td>
+</tr>
+<tr>
+<td>field, north wall, reed</td>
+<td>3.2 / 0 / 0</td>
+<td>0.04 / 0 / 0</td>
+</tr>
+<tr>
+<td>field, ventilated cladding, reed</td>
+<td>4.4 / 0.8 / 0.1</td>
+<td>0.2 / 0.1 / 0.1</td>
+</tr>
+<tr>
+<td>field, very good paint in rain, reed</td>
+<td>3.6 / 0.1 / 0.1</td>
+<td>0.1 / 0.1 / 0.1</td>
+</tr>
+<tr>
+<td>field, <strong>bare plaster in rain</strong>, insulation</td>
+<td>5.2 / 5.3 / 5.3</td>
+<td>5.2 / 5.3 / 5.3</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>So the rule for the workshop is: <strong>timber, reed and fibre board at 12 mass-% or less, element wrapped until it hangs.</strong> It matters more than the choice of the variant.</li>
+<li>In bare rain every section fails like the field (rot curve exceeded on 170 to 210 days). With the ordinary paint (W 0.1) and mu 18.5 all still fail (120 to 165 days). Spruce behind the plaster reaches 14 to 22 mass-% as section mean; the spruce dowels of F1 and F2 33 to 35 % in bare rain.</li>
+<li>Element alone, mu 18.5, normal room: only <strong>HY</strong> (34 days at the outer plate and nut) and <strong>ST at the crossing</strong> (18 days; 20 with mu 8) pass the rot curve. The steel is the cold spot in HY.</li>
+<li>The section "lath crossing the joist" treats the crossing as endless in the third direction. Really it is a spot of 40 x 40 mm with dry insulation beside it, so it is on the safe side.</li>
+</ul>
+<h2 id="7-ranking-and-what-to-do">7 Ranking and what to do</h2>
+<p>With masonry behind, rain protection and dry mounting <strong>all seven variants pass</strong>, and moisture is then no reason to choose one over the other. The order below is my judgement of how much a variant forgives, taken from the tables above.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>variant</th>
+<th>why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>BR</td>
+<td>no wood in the core, wet fill dries fastest (60 days)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>DP</td>
+<td>one homogeneous board, thin screws, coldest zone 0.83; but the dense board holds a wet fill for 5 months</td>
+</tr>
+<tr>
+<td>3</td>
+<td>F1</td>
+<td>behaves like the plain layers; dowels harmless</td>
+</tr>
+<tr>
+<td>4</td>
+<td>F2</td>
+<td>no condensate alone with mu 8, driest without rain; <strong>only with dry fill</strong> (9 months wet otherwise)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>KL</td>
+<td>lath and batten need dry timber</td>
+</tr>
+<tr>
+<td>6</td>
+<td>ST</td>
+<td>as KL, more timber behind the plaster (the mesh still has five laths; the recommended six add 20 % of lath area)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>HY</td>
+<td>steel plate and nut right behind the plaster are the wettest spot; passes with masonry, fails alone with mu 18.5</td>
+</tr>
+</tbody>
+</table></div>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>problem</th>
+<th>fix</th>
+<th>calculated?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<p>| rain on clay plaster | ventilated cladding or ventilated clay panels (N2L in <a href="neu.html">neu</a>) | yes, passes |
+| | paint W &lt;= 0.03, s_d &lt;= 0.02, inspected and renewed | yes, passes; a worn one is worse than none |
+| | eave, lime wash, lime render, acrylic paint | yes, all fail on a west wall |</p>
+<p>| wet fill | dry clay boards or fill dried in the workshop | yes, no growth |
+| | wet bedding of at most 20 mm (not F2) | yes, index 0.5 to 1.2 |
+| | vapour brake between fill and insulation | yes, helps by a third, no substitute |
+| damp timber | 12 mass-% or less at mounting | yes, no growth |
+| humid room, element alone | vapour brake s_d 0.5 m on the warm side | yes, 64 -&gt; 0 days |
+| cold steel in HY | plate deeper in the insulation or a wood-fibre cap | no |
+| leaks at the joints | sealing tape or plaster over the joints | leak yes, tape no |</p>
+<h2 id="8-limits-and-doubts">8 Limits and doubts</h2>
+<ul>
+<li>Nothing here was measured on these walls. The sorption, liquid transport and moisture-dependent lambda of the light clay, plaster and reed are literature or assumed values (<a href="hygro_data.html">hygro_data</a>). The <code>lo</code> / <code>hi</code> runs show the span.</li>
+<li>The mould limit of 3, the sensitivity classes and the rot curve are taken from <code>hygro_data</code>; class "very sensitive" for sawn spruce and reed is assumed and strict.</li>
+<li><strong>Clay plaster in rain is eroded.</strong> That is not modelled and is a further reason against bare plaster.</li>
+<li>One climate year repeated three times, one city. Rain on the wall is estimated from hourly rain and wind (factor 0.5 assumed); no measured driving rain.</li>
+<li>No water behind the plaster through cracks or joints between elements. The 1 % rule of ASHRAE was only applied at the surface.</li>
+<li>Glaser climate and limits (DIN 4108-3), WTA 6-5 and 6-8 and EN ISO 13788 are quoted from memory or secondary sources: to be verified.</li>
+<li>Dowel threads of F1 and F2 are left out; the leaf core of F2 is smeared in 2D and 3D.</li>
+</ul></main></div></body></html>

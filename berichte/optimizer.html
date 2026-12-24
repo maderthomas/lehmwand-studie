@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Optimiser</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="../fonts/barlow.css"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="report.css"></head><body><style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html" aria-current=page>Berichte</a></nav><div class="doc"><nav aria-label="Reports"><a href="solvers.html">Heat: Abaqus, EdelweissFE/Marmot, own FE</a><a href="hygro_solvers.html">Moisture: codes compared</a><a href="hygro.html">Moisture: results and hand calculations</a><a href="hygro_data.html">Moisture: material and climate data</a><a href="structure.html">Structure and buildability</a><a href="optimizer.html" aria-current=page>Optimiser</a><a href="neu.html">New variants for one worker</a><a href="verify2.html">Checks of the alternatives</a><a href="fadenwand.html">Thread wall</a><a href="sensitivity_params.html">Parameter ranges</a><a href="sensitivity_thermal.html">Sensitivity: heat</a><a href="sensitivity_structure.html">Sensitivity: structure</a></nav><main><p class="small">Working report. Scripts named here (src/…) and raw runs (runs/…) are not part of this site. Codes of the walls: BR brief steel, HY hybrid, ST I-joist, KL cross battens, DP wood-fibre board, F1/F2 thread wall, STL I-joist with clay shingles, N1 to N4 further variants.</p><h1 id="optimiser-the-lightest-element-that-can-be-built-and-what-u-020-really-needs">Optimiser: the lightest element that can be built, and what U = 0.20 really needs</h1>
+<p>Everything here is computed with the own 3D FE (<code>src/fe.py</code>). Scripts, in order: <code>src/opt_baseline.py</code>, <code>src/opt_doe.py 256</code>, <code>src/optimize.py</code>,
+<code>src/opt_surrogate.py 16</code>, <code>src/opt_side.py</code>, <code>src/opt_report.py</code> (figures and all tables on this page).</p>
+<p><strong>Result in short</strong></p>
+<ul>
+<li><strong>Lightest final design: B hybrid, wood fibre, 53.1 kg</strong> (70.8 kg/m²), 30 % lighter than the brief as drawn, U = 0.247 alone (14 % lower).</li>
+<li><strong>U = 0.20 is not reached inside the brief's limits.</strong> Alone every design stays above 0.24. In front of 38 cm solid brick (0.58) the lightest design has 0.212.</li>
+<li>For 0.20 it needs a masonry resistance of <strong>0.95 m²K/W</strong>, for example 55 cm of brick with 0.58 or 38 cm with 0.40 W/(mK).</li>
+<li>In front of 38 cm brick (0.58) only little is missing: 162 mm instead of 150 mm of insulation, or an insulation with 0.035 instead of 0.038 W/(mK).</li>
+<li>With the 1800 kg/m³ fill of the brief (tier A) the buildable element becomes 4 % <em>heavier</em> than the drawing, because mesh, ties and frame have to be added.</li>
+</ul>
+<h2 id="two-scopes-three-tiers">Two scopes, three tiers</h2>
+<ul>
+<li><strong>Scopes.</strong> <em>Alone</em>: the 200 mm element between -10 and 20 °C. <em>With masonry</em>: the old wall behind it, brick conductivity 0.58 W/(mK) assumed.</li>
+<li><strong>Tier A</strong>: materials and layers of the brief, only the fasteners change. <strong>Tier B</strong>: the clay fill may also be a lighter clay of DIN 4108-4.
+  <strong>Tier C</strong> (outlook): what it takes to reach 0.20 without the masonry, outside the brief.</li>
+</ul>
+<p><strong>Mass</strong> means all parts inside the 200 mm element, with the complete clay fill and the stud length in it. It is the ledger of <code>wall.masses</code> plus 2.61 kg for
+ladder frame, head plates, sleeves, screws, fabric and fleece (structure package). Rails (1.54 kg) and the stud length in the masonry (0.25 kg) are not
+included. The parts list of <a href="structure.html">structure</a> (55.06 kg) contains them; without them it gives 53.27 kg against 53.12 kg here. The remaining 0.15 kg are
+nuts, real rod and tie lengths, and rounding.</p>
+<h2 id="the-brief-as-drawn">The brief as drawn</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>variant</th>
+<th>mass kg</th>
+<th>U_1D</th>
+<th>U_3D</th>
+<th>chi W/K</th>
+<th>f_Rsi</th>
+<th>U 25 cm (0.58)</th>
+<th>U 38 cm: 0.81</th>
+<th>0.58</th>
+<th>0.45</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wood_wf</td>
+<td>76.7</td>
+<td>0.242</td>
+<td>0.285</td>
+<td>0.0081</td>
+<td>0.863</td>
+<td>0.254</td>
+<td>0.252</td>
+<td>0.240</td>
+<td>0.230</td>
+</tr>
+<tr>
+<td>steel_wf</td>
+<td>76.1</td>
+<td>0.242</td>
+<td>0.301</td>
+<td>0.0112</td>
+<td>0.858</td>
+<td>0.266</td>
+<td>0.264</td>
+<td>0.251</td>
+<td>0.240</td>
+</tr>
+<tr>
+<td>hybrid_wf</td>
+<td>76.1</td>
+<td>0.242</td>
+<td>0.288</td>
+<td>0.0087</td>
+<td>0.867</td>
+<td>0.256</td>
+<td>0.254</td>
+<td>0.242</td>
+<td>0.232</td>
+</tr>
+<tr>
+<td>wood_st</td>
+<td>81.0</td>
+<td>0.253</td>
+<td>0.296</td>
+<td>0.0080</td>
+<td>0.860</td>
+<td>0.263</td>
+<td>0.260</td>
+<td>0.248</td>
+<td>0.237</td>
+</tr>
+<tr>
+<td>steel_st</td>
+<td>80.5</td>
+<td>0.253</td>
+<td>0.313</td>
+<td>0.0111</td>
+<td>0.856</td>
+<td>0.276</td>
+<td>0.273</td>
+<td>0.259</td>
+<td>0.247</td>
+</tr>
+<tr>
+<td>hybrid_st</td>
+<td>80.5</td>
+<td>0.253</td>
+<td>0.300</td>
+<td>0.0086</td>
+<td>0.864</td>
+<td>0.265</td>
+<td>0.263</td>
+<td>0.250</td>
+<td>0.239</td>
+</tr>
+</tbody>
+</table></div>
+<p>U in W/(m²K), f_Rsi with R_si = 0.25. No brief variant reaches 0.20, not even in front of 38 cm of hollow brick. There the layers alone, without any
+fastener, already give U_1D = 0.2006 with wood fibre. These designs have no mesh, no plaster ties and no frame and fail the structural checks, so
+<strong>the brief as drawn cannot be built</strong>. Savings against it compare with a design that would not stand.</p>
+<p><img loading="lazy" alt="where U comes from" src="bilder/optimizer_waterfall_U.png" /></p>
+<p>Parts are added one after the other on the same mesh, so the order matters: a plate alone costs almost nothing, but it feeds heat into the M12.
+<code>baseline.json</code> also has the saving when one part is removed from the complete model. The M12 through the insulation is the largest bridge
+(+0.034 to +0.042), then the 5 mm steel rods (+0.018). The rail costs next to nothing.</p>
+<p><img loading="lazy" alt="mass" src="bilder/optimizer_mass.png" /></p>
+<p>The clay fill is 47 kg of about 76 kg, the outer plaster 20 kg. All fasteners together weigh a few kg. <strong>Only the fill density can make the element
+clearly lighter; the fasteners decide about U.</strong></p>
+<h2 id="method">Method</h2>
+<ol>
+<li><strong>Mass</strong> is exact (ledger).</li>
+<li><strong>U</strong> = U_1D (exact) + 4 chi / A. chi per corner comes from a response surface: 1536 FE models on Sobol points in eight families (bracket metal or wood,
+   M12 through or short, with or without masonry). sqrt(chi) is a quadratic polynomial, with extra cubic terms for the rod conductance.</li>
+<li><strong>Enumeration</strong> of all catalogue sizes (leg, width, plate, rod, tie, bolt, fill). No genetic algorithm: the grid is small enough to check every point.</li>
+<li><strong>Limits</strong>: <code>results/structure/limits.json</code> and every check of <code>structure.check</code>. The hairline-crack check next to the clips is accepted, as in the structure package.</li>
+<li>The optima are <strong>solved again by 3D FE on a fine mesh, with ladder frame and head plates in the model</strong> (as solid steel, an upper bound).</li>
+</ol>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>family</th>
+<th>FE runs</th>
+<th>leave-one-out rms / max</th>
+<th>held-out rms / max</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>metal_through_alone</td>
+<td>256</td>
+<td>0.0006 / 0.0034</td>
+<td>0.0004 / 0.0012 (steel rods &gt; 8 mm: 0.0012)</td>
+</tr>
+<tr>
+<td>metal_through_masonry</td>
+<td>256</td>
+<td>0.0008 / 0.0054</td>
+<td>0.0008 / 0.0023 (steel rods &gt; 8 mm: 0.0013)</td>
+</tr>
+<tr>
+<td>metal_short_alone</td>
+<td>256</td>
+<td>0.0010 / 0.0098</td>
+<td>0.0002 / 0.0004 (steel rods &gt; 8 mm: 0.0018)</td>
+</tr>
+<tr>
+<td>metal_short_masonry</td>
+<td>256</td>
+<td>0.0010 / 0.0108</td>
+<td>0.0003 / 0.0006 (steel rods &gt; 8 mm: 0.0021)</td>
+</tr>
+<tr>
+<td>wood_through_alone</td>
+<td>128</td>
+<td>0.0002 / 0.0010</td>
+<td>0.0001 / 0.0003</td>
+</tr>
+<tr>
+<td>wood_through_masonry</td>
+<td>128</td>
+<td>0.0004 / 0.0016</td>
+<td>0.0003 / 0.0009</td>
+</tr>
+<tr>
+<td>wood_short_alone</td>
+<td>128</td>
+<td>0.0001 / 0.0004</td>
+<td>0.0001 / 0.0002</td>
+</tr>
+<tr>
+<td>wood_short_masonry</td>
+<td>128</td>
+<td>0.0002 / 0.0010</td>
+<td>0.0001 / 0.0003</td>
+</tr>
+</tbody>
+</table></div>
+<p>Errors of U in W/(m²K). The held-out points are random designs that were not used in the fit. The form of the fit was chosen on the leave-one-out error, so
+the held-out column is the honest one.</p>
+<p><img loading="lazy" alt="parity" src="bilder/optimizer_surrogate_parity.png" /></p>
+<p><strong>Mass and U hardly compete here.</strong> Lighter clay also insulates better, wood fibre is lighter and better than straw, less steel is lighter and better. The
+optimum therefore sits in the corner given by the structural limits, and the lightest design follows from the exact mass and these limits, not from the fit.</p>
+<p><img loading="lazy" alt="pareto" src="bilder/optimizer_pareto.png" /></p>
+<h2 id="result">Result</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>design</th>
+<th>mass kg</th>
+<th>vs brief</th>
+<th>U alone</th>
+<th>vs brief</th>
+<th>U 25 cm</th>
+<th>U 38 cm</th>
+<th>f_Rsi alone</th>
+<th>masonry R needed m2K/W (t route / lambda route)</th>
+<th>status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A hybrid, wood fibre</td>
+<td>79.4</td>
+<td>+4 %</td>
+<td>0.2521</td>
+<td>-12 %</td>
+<td>0.2275</td>
+<td>0.2164</td>
+<td>0.932</td>
+<td>1.04 / 1.04</td>
+<td>conditional: too heavy for two persons (mounting by two persons)</td>
+</tr>
+<tr>
+<td>A hybrid, straw</td>
+<td>83.8</td>
+<td>+4 %</td>
+<td>0.2639</td>
+<td>-12 %</td>
+<td>0.2371</td>
+<td>0.2251</td>
+<td>0.929</td>
+<td>1.21 / 1.22</td>
+<td>conditional: too heavy for two persons (mounting by two persons)</td>
+</tr>
+<tr>
+<td>A steel, wood fibre</td>
+<td>79.5</td>
+<td>+4 %</td>
+<td>0.2848</td>
+<td>-5 %</td>
+<td>0.2537</td>
+<td>0.2400</td>
+<td>0.904</td>
+<td>1.49 / 1.49</td>
+<td>conditional: too heavy for two persons (mounting by two persons)</td>
+</tr>
+<tr>
+<td>A steel, straw</td>
+<td>83.9</td>
+<td>+4 %</td>
+<td>0.2965</td>
+<td>-5 %</td>
+<td>0.2629</td>
+<td>0.2482</td>
+<td>0.901</td>
+<td>1.63 / 1.63</td>
+<td>conditional: too heavy for two persons (mounting by two persons)</td>
+</tr>
+<tr>
+<td>A wood, wood fibre</td>
+<td>80.1</td>
+<td>+4 %</td>
+<td>0.2592</td>
+<td>-9 %</td>
+<td>0.2333</td>
+<td>0.2217</td>
+<td>0.920</td>
+<td>1.15 / 1.15</td>
+<td>reference only, not buildable (M12 in the wood L: edge distance; mounting by two persons)</td>
+</tr>
+<tr>
+<td>A wood, straw</td>
+<td>84.4</td>
+<td>+4 %</td>
+<td>0.2708</td>
+<td>-9 %</td>
+<td>0.2426</td>
+<td>0.2301</td>
+<td>0.917</td>
+<td>1.31 / 1.32</td>
+<td>reference only, not buildable (M12 in the wood L: edge distance; mounting by two persons)</td>
+</tr>
+<tr>
+<td>B hybrid, wood fibre</td>
+<td>53.1</td>
+<td>-30 %</td>
+<td>0.2465</td>
+<td>-14 %</td>
+<td>0.2230</td>
+<td>0.2124</td>
+<td>0.925</td>
+<td>0.95 / 0.95</td>
+<td>final</td>
+</tr>
+<tr>
+<td>B hybrid, straw</td>
+<td>57.5</td>
+<td>-29 %</td>
+<td>0.2578</td>
+<td>-14 %</td>
+<td>0.2322</td>
+<td>0.2207</td>
+<td>0.922</td>
+<td>1.13 / 1.13</td>
+<td>final</td>
+</tr>
+<tr>
+<td>B steel, wood fibre</td>
+<td>53.3</td>
+<td>-30 %</td>
+<td>0.2773</td>
+<td>-8 %</td>
+<td>0.2478</td>
+<td>0.2347</td>
+<td>0.890</td>
+<td>1.40 / 1.40</td>
+<td>final</td>
+</tr>
+<tr>
+<td>B steel, straw</td>
+<td>57.7</td>
+<td>-28 %</td>
+<td>0.2884</td>
+<td>-8 %</td>
+<td>0.2566</td>
+<td>0.2426</td>
+<td>0.887</td>
+<td>1.54 / 1.54</td>
+<td>final</td>
+</tr>
+<tr>
+<td>B wood, wood fibre</td>
+<td>53.8</td>
+<td>-30 %</td>
+<td>0.2534</td>
+<td>-11 %</td>
+<td>0.2286</td>
+<td>0.2175</td>
+<td>0.910</td>
+<td>1.06 / 1.07</td>
+<td>reference only, not buildable (M12 in the wood L: edge distance)</td>
+</tr>
+<tr>
+<td>B wood, straw</td>
+<td>58.1</td>
+<td>-28 %</td>
+<td>0.2645</td>
+<td>-11 %</td>
+<td>0.2376</td>
+<td>0.2256</td>
+<td>0.907</td>
+<td>1.23 / 1.23</td>
+<td>reference only, not buildable (M12 in the wood L: edge distance)</td>
+</tr>
+</tbody>
+</table></div>
+<p>Changes in % against the same variant of the brief as drawn. "R needed" is the masonry resistance for which U = 0.20 in the 3D model, solved with two
+different routes: thickness at 0.58 W/(mK), and conductivity at 38 cm.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>design</th>
+<th>fill</th>
+<th>M12 through</th>
+<th>plate mm</th>
+<th>rods</th>
+<th>leg x width mm</th>
+<th>ties</th>
+<th>mesh kg/m2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A hybrid, wood fibre</td>
+<td>clay1800</td>
+<td>no</td>
+<td>3.0</td>
+<td>3 x 8 mm basalt</td>
+<td>125 x 18</td>
+<td>16 x 6 mm</td>
+<td>0.60</td>
+</tr>
+<tr>
+<td>A hybrid, straw</td>
+<td>clay1800</td>
+<td>no</td>
+<td>3.0</td>
+<td>3 x 8 mm basalt</td>
+<td>125 x 18</td>
+<td>16 x 6 mm</td>
+<td>0.60</td>
+</tr>
+<tr>
+<td>A steel, wood fibre</td>
+<td>clay1800</td>
+<td>no</td>
+<td>3.0</td>
+<td>3 x 6 mm steel</td>
+<td>125 x 18</td>
+<td>16 x 6 mm</td>
+<td>0.60</td>
+</tr>
+<tr>
+<td>A steel, straw</td>
+<td>clay1800</td>
+<td>no</td>
+<td>3.0</td>
+<td>3 x 6 mm steel</td>
+<td>125 x 18</td>
+<td>16 x 6 mm</td>
+<td>0.60</td>
+</tr>
+<tr>
+<td>A wood, wood fibre</td>
+<td>clay1800</td>
+<td>no</td>
+<td>-</td>
+<td>-</td>
+<td>125 x 18</td>
+<td>16 x 6 mm</td>
+<td>0.60</td>
+</tr>
+<tr>
+<td>A wood, straw</td>
+<td>clay1800</td>
+<td>no</td>
+<td>-</td>
+<td>-</td>
+<td>125 x 18</td>
+<td>16 x 6 mm</td>
+<td>0.60</td>
+</tr>
+<tr>
+<td>B hybrid, wood fibre</td>
+<td>clay800</td>
+<td>no</td>
+<td>3.0</td>
+<td>3 x 8 mm basalt</td>
+<td>125 x 18</td>
+<td>16 x 6 mm</td>
+<td>0.60</td>
+</tr>
+<tr>
+<td>B hybrid, straw</td>
+<td>clay800</td>
+<td>no</td>
+<td>3.0</td>
+<td>3 x 8 mm basalt</td>
+<td>125 x 18</td>
+<td>16 x 6 mm</td>
+<td>0.60</td>
+</tr>
+<tr>
+<td>B steel, wood fibre</td>
+<td>clay800</td>
+<td>no</td>
+<td>3.0</td>
+<td>3 x 6 mm steel</td>
+<td>125 x 18</td>
+<td>16 x 6 mm</td>
+<td>0.60</td>
+</tr>
+<tr>
+<td>B steel, straw</td>
+<td>clay800</td>
+<td>no</td>
+<td>3.0</td>
+<td>3 x 6 mm steel</td>
+<td>125 x 18</td>
+<td>16 x 6 mm</td>
+<td>0.60</td>
+</tr>
+<tr>
+<td>B wood, wood fibre</td>
+<td>clay800</td>
+<td>no</td>
+<td>-</td>
+<td>-</td>
+<td>125 x 18</td>
+<td>16 x 6 mm</td>
+<td>0.60</td>
+</tr>
+<tr>
+<td>B wood, straw</td>
+<td>clay800</td>
+<td>no</td>
+<td>-</td>
+<td>-</td>
+<td>125 x 18</td>
+<td>16 x 6 mm</td>
+<td>0.60</td>
+</tr>
+</tbody>
+</table></div>
+<p><img loading="lazy" alt="masonry needed" src="bilder/optimizer_masonry_needed.png" /></p>
+<ul>
+<li><strong>The weight saving comes from the fill</strong> (47.3 to 21.0 kg). It needs the clay density to be released: tier A saves nothing.</li>
+<li><strong>The U saving comes from the M12 ending at the inner plate</strong>, with three basalt rods per corner carrying the outer plate.</li>
+<li>Basalt rods beat steel rods: U is 0.031 lower at the same mass. Wood fibre beats straw by 4.4 kg and 0.011.</li>
+<li>600 kg/m³ clay would save another 5.25 kg, but the structure package does not allow it (no strength class).</li>
+<li>The wood variant fails the M12 edge distance (9 mm available, about 36 mm needed). It needs a new corner detail before it can count as a result.</li>
+</ul>
+<h2 id="tier-c-020-without-the-masonry">Tier C: 0.20 without the masonry</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>fasteners and fill of</th>
+<th>lambda needed at 150 mm</th>
+<th>U with lambda_D 0.036</th>
+<th>insulation / element / mass at 0.038</th>
+<th>at 0.036</th>
+<th>at 0.032</th>
+<th>with 38 cm brick (0.58): lambda needed / thickness at 0.038</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A hybrid, wood fibre</td>
+<td>0.0293</td>
+<td>0.2402</td>
+<td>191 / 241 mm / 81.4 kg</td>
+<td>182 / 232 mm / 80.9 kg</td>
+<td>163 / 213 mm / 80.0 kg</td>
+<td>0.0343 / 165 mm</td>
+</tr>
+<tr>
+<td>B hybrid, wood fibre</td>
+<td>0.0299</td>
+<td>0.2352</td>
+<td>188 / 238 mm / 54.9 kg</td>
+<td>179 / 229 mm / 54.5 kg</td>
+<td>160 / 210 mm / 53.6 kg</td>
+<td>0.0351 / 162 mm</td>
+</tr>
+</tbody>
+</table></div>
+<p><img loading="lazy" alt="tier C" src="bilder/optimizer_tierC_map.png" /></p>
+<p>Alone, the light design needs an insulation with <strong>0.030 W/(mK)</strong> at 150 mm, or <strong>188 mm</strong> of today's insulation (element 238 mm). Using the declared value
+lambda_D 0.036 instead of the design value lowers U only to 0.235. Both conductivities are out of reach for usual wood fibre or straw; whether a product
+with 0.030 fits the project was not checked. The structure was not checked for thicker insulation (longer rods and ties).</p>
+<p>The way with the least change is the last column: count the masonry and go to about 162 mm of insulation. This breaks the 150 mm and 200 mm limits of the brief by 12 mm.</p>
+<h2 id="side-effects-of-the-light-fill">Side effects of the light fill</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>design</th>
+<th>context</th>
+<th>fill storage kJ/m2K</th>
+<th>decrement / lag</th>
+<th>pipe to room W/m2K</th>
+<th>pipe loss</th>
+<th>winter condensate kg/m2</th>
+<th>outer plate: T_min / max p/p_sat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>brief steel wf</td>
+<td>alone</td>
+<td>63</td>
+<td>0.70 / 6.1 h</td>
+<td>6.03</td>
+<td>4 %</td>
+<td>0.84</td>
+<td>-4.1 C / 1.12</td>
+</tr>
+<tr>
+<td>brief steel wf</td>
+<td>brick 38</td>
+<td>63</td>
+<td>0.02 / 20.1 h</td>
+<td>1.22</td>
+<td>17 %</td>
+<td>0.00</td>
+<td>-4.2 C / 0.83</td>
+</tr>
+<tr>
+<td>brief hybrid wf</td>
+<td>alone</td>
+<td>63</td>
+<td>0.70 / 6.1 h</td>
+<td>6.03</td>
+<td>4 %</td>
+<td>0.84</td>
+<td>-4.4 C / 1.15</td>
+</tr>
+<tr>
+<td>brief hybrid wf</td>
+<td>brick 38</td>
+<td>63</td>
+<td>0.02 / 20.1 h</td>
+<td>1.22</td>
+<td>17 %</td>
+<td>0.00</td>
+<td>-4.5 C / 0.84</td>
+</tr>
+<tr>
+<td>A hybrid wf</td>
+<td>alone</td>
+<td>63</td>
+<td>0.70 / 6.1 h</td>
+<td>6.03</td>
+<td>4 %</td>
+<td>0.84</td>
+<td>-4.6 C / 1.18</td>
+</tr>
+<tr>
+<td>A hybrid wf</td>
+<td>brick 38</td>
+<td>63</td>
+<td>0.02 / 20.1 h</td>
+<td>1.22</td>
+<td>17 %</td>
+<td>0.00</td>
+<td>-4.7 C / 0.86</td>
+</tr>
+<tr>
+<td>B hybrid wf</td>
+<td>alone</td>
+<td>28</td>
+<td>0.77 / 5.4 h</td>
+<td>3.92</td>
+<td>5 %</td>
+<td>1.29</td>
+<td>-4.6 C / 1.26</td>
+</tr>
+<tr>
+<td>B hybrid wf</td>
+<td>brick 38</td>
+<td>28</td>
+<td>0.02 / 19.9 h</td>
+<td>1.10</td>
+<td>17 %</td>
+<td>0.00</td>
+<td>-4.7 C / 0.86</td>
+</tr>
+<tr>
+<td>B hybrid st</td>
+<td>alone</td>
+<td>28</td>
+<td>0.64 / 6.9 h</td>
+<td>3.92</td>
+<td>5 %</td>
+<td>0.53</td>
+<td>-4.6 C / 1.17</td>
+</tr>
+<tr>
+<td>B hybrid st</td>
+<td>brick 38</td>
+<td>28</td>
+<td>0.02 / 21.4 h</td>
+<td>1.10</td>
+<td>18 %</td>
+<td>0.00</td>
+<td>-4.7 C / 0.86</td>
+</tr>
+</tbody>
+</table></div>
+<p><img loading="lazy" alt="side effects" src="bilder/optimizer_side_effects.png" /></p>
+<p>Pipes: 16 mm outer diameter, 100 mm spacing, in the middle of the fill (all assumed), 2D model. The heat flow is per kelvin between pipe and air. Decrement and time
+lag follow EN ISO 13786 for the layers without fasteners. Condensate: Glaser, 90 days at -5 °C / 80 % outside and 20 °C / 50 % inside.
+The last column is a 3D steady vapour field on the heat mesh; above 1 means condensation on the plate.</p>
+<ul>
+<li><strong>Heating:</strong> in front of 38 cm brick the light fill passes 10 % less heat to the room (1.10 against 1.22 W/(m²K)), because the masonry dominates. For the same
+  power the pipe has to be about 11 % further above room temperature. The share lost to the outside stays at 17 %.</li>
+<li><strong>Storage:</strong> the fill loses 35 of 63 kJ/(m²K), but the brick wall holds 532. Summer behaviour with masonry does not change (decrement 0.02, lag about 20 h).</li>
+<li><strong>Moisture with masonry:</strong> no condensation in any design; p/p_sat at the outer plate is at most 0.90 (25 cm) and 0.86 (38 cm).</li>
+<li><strong>Moisture without masonry:</strong> condensation behind the outer plaster in <em>every</em> design, also in the brief. The light fill makes it worse with wood fibre
+  (1.29 against 0.84 kg/m², above the 1.0 kg/m² limit). It dries out in summer. A free-standing test panel in a climate chamber will therefore get wet behind the plaster.</li>
+<li><strong>Cold plate:</strong> the outer plate sits at -4.6 °C, hardly colder than the plaster around it. Shortening the M12 makes it 0.2 to 0.5 K colder, but it is not a local weak point.</li>
+<li><strong>Room side:</strong> f_Rsi is 0.89 or more in all final designs, far above 0.70.</li>
+</ul>
+<h2 id="sensitivity">Sensitivity</h2>
+<p><img loading="lazy" alt="sensitivity" src="bilder/optimizer_sensitivity.png" /></p>
+<p>One change at a time, lightest design B in front of 38 cm brick, direct FE without the frame. Only the insulation (±0.016) and the unknown masonry (±0.008) matter.
+<strong>Measuring or looking up the real wall is worth more than any further work on the fasteners.</strong> Insulation 10 % better would reach 0.20 here (0.195 plus 0.001 for the frame).</p>
+<ul>
+<li>Spruce with 450 instead of 680 kg/m³ makes the wood variant only about 0.6 kg lighter.</li>
+<li>The specific heat of straw (1600 to 2100 J/(kgK), assumed 2000) shifts the time lag of the element alone by about one hour.</li>
+</ul>
+<h2 id="open-points">Open points</h2>
+<ul>
+<li>Conductivity: wood fibre uses the design value lambda_B 0.038, straw the declared value 0.040 (the brief gives no design value). Straw is therefore shown slightly too good.</li>
+<li>The element edges are adiabatic: joints between elements, edges of the facade and windows are not included. Moisture in the clay and in the insulation does not change lambda in the model.</li>
+<li>Clay conductivities and the DIN 4108-3 climate are from memory and have to be checked with the norm. Brick conductivity, pipe size and pipe spacing are assumed.</li>
+<li>The anchor, rod and clay strengths behind the structural limits are assumed values (see <a href="structure.html">structure</a>). If tests change them, rerun <code>src/optimize.py</code>.</li>
+</ul></main></div></body></html>

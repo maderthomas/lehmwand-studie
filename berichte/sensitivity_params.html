@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Parameter ranges</title><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><link rel="stylesheet" href="../fonts/barlow.css"><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="report.css"></head><body><style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/">Fadenwand</a><a href="../berichte/solvers.html" aria-current=page>Berichte</a></nav><div class="doc"><nav aria-label="Reports"><a href="solvers.html">Heat: Abaqus, EdelweissFE/Marmot, own FE</a><a href="hygro_solvers.html">Moisture: codes compared</a><a href="hygro.html">Moisture: results and hand calculations</a><a href="hygro_data.html">Moisture: material and climate data</a><a href="structure.html">Structure and buildability</a><a href="optimizer.html">Optimiser</a><a href="neu.html">New variants for one worker</a><a href="verify2.html">Checks of the alternatives</a><a href="fadenwand.html">Thread wall</a><a href="sensitivity_params.html" aria-current=page>Parameter ranges</a><a href="sensitivity_thermal.html">Sensitivity: heat</a><a href="sensitivity_structure.html">Sensitivity: structure</a></nav><main><p class="small">Working report. Scripts named here (src/…) and raw runs (runs/…) are not part of this site. Codes of the walls: BR brief steel, HY hybrid, ST I-joist, KL cross battens, DP wood-fibre board, F1/F2 thread wall, STL I-joist with clay shingles, N1 to N4 further variants.</p><h1 id="sensitivity-ranges-of-the-uncertain-inputs">Sensitivity: ranges of the uncertain inputs</h1>
+<p><code>results/sens/params.json</code>, built by <code>PYTHONPATH=src .venv/bin/python web_sens/params.py</code> (table: <code>params_table.py</code>, sources: <code>params_sources.py</code>).
+Base values are read from the code. <code>lo</code>/<code>hi</code> are the 5 % and 95 % quantiles of <code>dist</code>, not extremes. <code>source_opened: false</code> = search excerpt, memory or judgement.
+Safety factors and the scope (alone / with masonry) are choices, not uncertainties, so they are not in the list.</p>
+<h2 id="base-values-that-are-wrong-or-shaky">Base values that are wrong or shaky</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Base</th>
+<th>Realistic (5 to 95 %)</th>
+<th>Effect</th>
+<th>Proposal</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spruce density</td>
+<td>680 kg/m³</td>
+<td>390 to 510</td>
+<td>mass too high (ST most)</td>
+<td>450</td>
+</tr>
+<tr>
+<td>Basalt rod density</td>
+<td>2900 kg/m³</td>
+<td>1900 to 2200</td>
+<td>small mass error; 2900 is at most the bare fibre</td>
+<td>2000</td>
+</tr>
+<tr>
+<td>Spruce conductivity in the dowels of F1/F2</td>
+<td>0.11 (across the grain)</td>
+<td>0.21 to 0.30 (along the grain)</td>
+<td>U of F1/F2 slightly too good</td>
+<td>0.25</td>
+</tr>
+<tr>
+<td>Loose wood fibre density, F1</td>
+<td>60 kg/m³</td>
+<td>35 to 50 (blown-in product)</td>
+<td>F1 mass too high; conductivity 0.039 to 0.040 fits this product, not 0.038</td>
+<td>40 and 0.039</td>
+</tr>
+<tr>
+<td>Creep factor of basalt</td>
+<td>0.30</td>
+<td>0.15 to 0.50</td>
+<td>Akron tests give 0.13 to 0.18, codes for glass 0.20 to 0.25: unsafe side</td>
+<td>0.20</td>
+</tr>
+<tr>
+<td>Old brick</td>
+<td>0.58 dry</td>
+<td>0.50 to 0.85 dry, plus moisture</td>
+<td>BRE median in real walls 0.72: U with masonry too good</td>
+<td>0.70</td>
+</tr>
+<tr>
+<td>Reed mat</td>
+<td>0.065</td>
+<td>0.065 to 0.40</td>
+<td>value of a solid reed board; the mat is open and filled with plaster</td>
+<td>0.15</td>
+</tr>
+<tr>
+<td>Wet clay plaster</td>
+<td>not in the code</td>
+<td>strength x 0.5 to 1.0</td>
+<td>plaster checks assume dry clay</td>
+<td>factor 0.6</td>
+</tr>
+<tr>
+<td>Wind suction</td>
+<td>zone A everywhere</td>
+<td>c_pe,1 -1.1 in zone B</td>
+<td>safe side for most elements</td>
+<td>keep, state it</td>
+</tr>
+</tbody>
+</table></div>
+<p>Basis kept as reasonable: steel 15 (data sheets agree), clay by density (0.25 / 0.91, table confirmed), wood fibre 0.038, S II plaster (0.7 to 0.9), E of basalt 50 GPa (the brief's 100 is a fibre value).</p>
+<h2 id="double-counting-to-avoid">Double counting to avoid</h2>
+<ul>
+<li><code>lam_*</code> are values at the reference climate. Moisture comes only through <code>u_woodfibre</code>, <code>psi_clay</code>, <code>psi_brick</code> with <code>lambda *= exp(f * content)</code>, f = 1.4 / 4 / 10 (EN ISO 10456, from memory).</li>
+<li><code>lam_plaster</code>/<code>lam_fill</code> and their densities are linked by <code>clay_table_DIN4108_4</code> (r about 0.8). <code>f_flex_typ</code> follows <code>f_flex</code>; <code>N_anchor</code> and <code>V_anchor</code> share the same brick.</li>
+</ul>
+<h2 id="still-judgement-only">Still judgement only</h2>
+<p>Anchor in the real old brick, sleeve on the basalt rod, fabric and staples, thread strength and slack, spacer share and leakage of the air leaves, their vapour resistance,
+conductivity of a basalt rod along the fibre (no measurement found), site tolerances, joints between elements, Vienna's basic wind pressure (table A.1 of ÖNORM B 1991-1-4 not opened).</p>
+<h2 id="the-page-web_sens">The page <code>web_sens/</code></h2>
+<p><code>python3 web_sens/sync.py</code> reads <code>params.json</code>, <code>thermal.json</code>, <code>structure.json</code> and writes <code>web_sens/data.json</code>; run it again after every change of these files.
+<code>node web_sens/selftest.mjs</code> checks that the browser models reproduce the test points of both calculations. <code>.venv-web/bin/python web_sens/shoot.py OUT</code> takes the screenshots.
+"Was zuerst messen": first-order variance shares (U, mass) and total shares normalised to 1 (utilisation) of the parameters a test covers, mean over the six variants.
+Sliders for clay density also move the conductivity along the DIN 4108-4 table.</p></main></div></body></html>

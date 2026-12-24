@@ -1,0 +1,137 @@
+[
+ {
+  "step": 1,
+  "title_de": "Fräsen und Schweißen",
+  "title_en": "Cut and weld",
+  "text_de": "Werkstatt: Leiterrahmen aus Rohr 15x15x1, vier innere L-Platten mit Kopfplatte und Schlüsselloch aufschweißen.",
+  "text_en": "Workshop: weld the ladder frame (tube 15x15x1), four inner L plates with head plate and keyhole.",
+  "parts": [
+   "frame",
+   "plate_in",
+   "head_plate"
+  ],
+  "move": "z-",
+  "place": "workshop"
+ },
+ {
+  "step": 2,
+  "title_de": "Stäbe setzen",
+  "title_en": "Set the rods",
+  "text_de": "Je Ecke drei Basaltstäbe d 8 mit eingeklebten Hülsen auf die innere Platte schrauben.",
+  "text_en": "Screw three basalt rods d 8 with bonded sleeves to each inner plate.",
+  "parts": [
+   "rods"
+  ],
+  "move": "z-",
+  "place": "workshop"
+ },
+ {
+  "step": 3,
+  "title_de": "Innenseite schließen",
+  "title_en": "Close the inner side",
+  "text_de": "Vlies und inneres Gitter einlegen, 15 mm Leichtlehm zwischen die Rohre füllen, liegend trocknen.",
+  "text_en": "Lay in fleece and inner mesh, cast 15 mm light clay between the tubes, dry lying flat.",
+  "parts": [
+   "fleece",
+   "mesh_in",
+   "fill_frame"
+  ],
+  "move": "z+",
+  "place": "workshop"
+ },
+ {
+  "step": 4,
+  "title_de": "Dämmung einlegen",
+  "title_en": "Insert the insulation",
+  "text_de": "Rahmen wenden; Holzfaser oder Stroh 147 mm über die Stäbe drücken, Taschen für die M12-Köpfe freihalten.",
+  "text_en": "Turn the frame; press 147 mm wood fibre or straw over the rods, keep the pockets for the M12 heads free.",
+  "parts": [
+   "insulation"
+  ],
+  "move": "z+",
+  "place": "workshop"
+ },
+ {
+  "step": 5,
+  "title_de": "Diagonalstäbe und Außengitter",
+  "title_en": "Diagonal ties and outer mesh",
+  "text_de": "16 Basaltstäbe d 6 mit Bohrlehre schräg durch die Dämmung in die Rohre schrauben. Schilfmatte, äußere L-Platten, Gitter, Klemmscheiben auflegen und verschrauben.",
+  "text_en": "Push 16 basalt ties d 6 at an angle through the insulation (jig) and screw them into the tubes. Add reed mat, outer L plates, mesh and clamping discs, tighten.",
+  "parts": [
+   "ties",
+   "reed",
+   "plate_out",
+   "mesh_out",
+   "discs"
+  ],
+  "move": "z+",
+  "place": "workshop"
+ },
+ {
+  "step": 6,
+  "title_de": "Verputzen",
+  "title_en": "Plaster",
+  "text_de": "10 mm Unterputz über das Gitter, 5 mm Feinputz mit Gewebe; liegend trocknen, stehend transportieren.",
+  "text_en": "10 mm base coat over the mesh, 5 mm fine coat with fabric; dry flat, transport upright.",
+  "parts": [
+   "plaster_base",
+   "fabric",
+   "plaster_fine"
+  ],
+  "move": "z+",
+  "place": "workshop"
+ },
+ {
+  "step": 7,
+  "title_de": "Wand vorbereiten",
+  "title_en": "Prepare the wall",
+  "text_de": "Schiene als Bohrschablone ausrichten, M12 A4 in Siebhülsen 90 mm tief einkleben, Ausziehversuch.",
+  "text_en": "Align the rail as drilling template, bond M12 A4 90 mm deep in sieve sleeves, do pull-out tests.",
+  "parts": [
+   "rail",
+   "studs"
+  ],
+  "move": "z+",
+  "place": "site"
+ },
+ {
+  "step": 8,
+  "title_de": "Rohre und Rohrlage",
+  "title_en": "Pipes and pipe coat",
+  "text_de": "Heiz-/Kühlrohre (bis d 16) zwischen den Schienen befestigen, 20 mm Lehm auftragen, eben abziehen, trocknen lassen. Kopfmuttern mit Laser auf Tiefe stellen.",
+  "text_en": "Fix the pipes (up to d 16) between the rails, apply 20 mm clay, level it, let it dry. Set the head nuts to depth with a laser.",
+  "parts": [
+   "pipes",
+   "fill_wall",
+   "nuts"
+  ],
+  "move": "z+",
+  "place": "site"
+ },
+ {
+  "step": 9,
+  "title_de": "Einhängen",
+  "title_en": "Hook on",
+  "text_de": "Dünne frische Lehmschlämme aufkämmen. Element 20 mm zu hoch an die Wand schieben, die vier Köpfe durch die Schlüssellöcher führen, 20 mm absenken. Von unten nach oben arbeiten.",
+  "text_en": "Comb on a thin fresh clay slip. Push the element to the wall 20 mm too high, pass the four heads through the keyholes, lower it 20 mm. Work from the bottom row upwards.",
+  "parts": [
+   "element"
+  ],
+  "move": "z+ then y-",
+  "place": "site"
+ },
+ {
+  "step": 10,
+  "title_de": "Fuge schließen",
+  "title_en": "Close the joint",
+  "text_de": "Kompriband 10 mm in die Fuge, Lehmfuge außen. Das nächste Element sperrt das Aushängen (Fuge 10 mm, Hub 20 mm). Regenschutz auftragen.",
+  "text_en": "Compression tape in the 10 mm joint, clay joint outside. The next element blocks unhooking (joint 10 mm, stroke 20 mm). Apply the rain protection coat.",
+  "parts": [
+   "joint_tape",
+   "joint_clay",
+   "coating"
+  ],
+  "move": "y-",
+  "place": "site"
+ }
+]

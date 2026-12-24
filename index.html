@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Lehmwand-Studie</title>
+<meta name="description" content="Studie zu einem leichten Lehmwandelement 1250 × 600 mm: Finite-Elemente-Ergebnisse, neun Bauarten im Vergleich, Feuchte, Montage und Unsicherheit.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="fonts/barlow.css">
+<link rel="stylesheet" href="style.css">
+<style>
+.hero2{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:10px 40px;align-items:center}.hero2 img{display:block;width:100%;height:auto;max-height:460px;object-fit:contain}.hero2 h1{margin-bottom:18px}.hero2 .lead{margin-bottom:24px;max-width:56ch}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:24px;background:var(--acc);color:var(--accink);font-weight:700;text-decoration:none;margin:0 10px 10px 0}.btn.o{background:none;color:inherit;border:1.5px solid currentColor}
+.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 30px;margin-top:20px}.res div{border-top:2px solid var(--ink);padding-top:10px}.res b{display:block;font:700 clamp(30px,3.6vw,46px)/1.05 "Barlow Semi Condensed",Barlow,sans-serif;font-variant-numeric:tabular-nums;margin-bottom:6px}.res span{font-size:16px;line-height:1.35;display:block}
+.pages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px 28px;margin-top:22px}.pages a{text-decoration:none;display:block}.pages img{display:block;width:100%;height:auto;aspect-ratio:13/8;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--line)}.pages b{display:block;font:700 23px/1.15 "Barlow Semi Condensed",Barlow,sans-serif;margin:12px 0 4px}.pages a:hover b{text-decoration:underline}.pages span{font-size:16px;line-height:1.4;display:block}.pages .w{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:28px;align-items:center}.pages .w b{font-size:32px;margin-top:0}.pages .w span{font-size:17px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px clamp(24px,4vw,60px);align-items:start}.two li{padding:6px 0}.two ol,.two ul{padding-left:22px;margin:0}.rep{columns:2;column-gap:50px;padding:0;list-style:none;margin:12px 0 0}.rep li{break-inside:avoid;padding:8px 0;border-top:1px solid var(--line)}.rep a{font-weight:600}.rep span{display:block;font-size:15px;color:var(--mute)}
+@media(max-width:900px){.pages{grid-template-columns:1fr 1fr}.res{grid-template-columns:1fr 1fr}}@media(max-width:720px){.hero2,.two,.pages .w{grid-template-columns:minmax(0,1fr)}.hero2 img{max-height:300px}.rep{columns:1}}@media(max-width:480px){.pages{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="" aria-current=page>Übersicht</a><a href="fe/">FE-Ergebnisse</a><a href="element/">Element</a><a href="vergleich/">Vergleich</a><a href="bauen/">Aufbau</a><a href="feuchte/">Feuchte</a><a href="sicherheit/">Unsicherheit</a><a href="fadenwand/">Fadenwand</a><a href="berichte/solvers.html">Berichte</a></nav>
+<header class="band blue hero"><div class="hero2"><div>
+  <h1>Wie leicht kann eine Lehmwand sein, die man wirklich bauen kann?</h1>
+  <p class="lead">Ein vorgefertigtes Fassadenelement mit 1250 × 600 mm und höchstens 200 mm Dicke, außen Lehm, innen Holzfaser oder Stroh. Diese Seiten zeigen, was die Rechnungen dazu ergeben haben.</p>
+  <a class="btn" href="fe/">FE-Ergebnisse ansehen</a><a class="btn o" href="vergleich/">Bauarten vergleichen</a></div>
+  <img src="img/hero.png" alt="Finite-Elemente-Netz der Stegträgerwand, aufgeschnitten und nach Feuchte eingefärbt" width="900" height="900"></div>
+</header>
+<section class="band"><h2>Das Wichtigste</h2>
+  <div class="res">
+    <div><b>U = 0,20</b><span>erreicht keine Bauart aus Lehm, Holz und Stroh verlässlich, solange das Element nur 200 mm dick sein darf. Nach der Angabe sind es 0,28 bis 0,31, optimiert 0,25, vor 38 cm Ziegel 0,21.</span></div>
+    <div><b>76 → 53 kg</b><span>wiegt ein Element, wenn die schwere Lehmfüllung durch Leichtlehm ersetzt und die Befestigung ergänzt wird. Die Füllung war mit 47 kg der größte Posten.</span></div>
+    <div><b>197 Tage</b><span>im Jahr ist die Dämmung zu feucht, wenn Regen auf nackten Lehmputz trifft. Mindestens 95 bis 97 % des Regens müssen draußen bleiben.</span></div>
+    <div><b>15,3 kg</b><span>wiegt das schwerste Teil der empfohlenen Wand: ein trockener Holzkern, dann fünf Lehmschindeln mit Luftspalt. Rechnerisch kann eine Person sie allein aufbauen.</span></div>
+  </div>
+  <p class="small" style="margin-top:22px">U in W/m²K. Alle U-Werte sind der beste Fall mit trockenem Material und ohne Fugen, realistisch liegen sie vor Ziegel um 0,02 bis 0,05 höher. Die empfohlene Wand hat allein 0,280 und vor Ziegel 0,237. Sie dämmt also schlechter als der Hybrid, bleibt aber im Regen trocken.</p>
+</section>
+<section class="band tint"><h2>Die Seiten</h2>
+  <div class="pages">
+    <a class="w" href="fe/"><img src="img/fe.png" alt="" width="1300" height="800"><div><b>Was die FE-Rechnungen zeigen</b><span>Die echten Netze zum Drehen und Aufschneiden, mit Temperatur, Feuchte und Spannung. Dazu die sechs Modelle aus der Angabe als Zielwerte, Abaqus gegen EdelweissFE/Marmot, Netzstudie, Regen, Statik und eine Anleitung zum Nachrechnen.</span></div></a>
+    <a href="element/"><img src="img/element.png" alt="" width="1300" height="800"><b>Das leichteste Element</b><span>Die optimierte Hybridwand in 3D, mit Wärmebild, Kälteeinbruch, Montage und Nachweisen.</span></a>
+    <a href="vergleich/"><img src="img/vergleich.png" alt="" width="1300" height="800"><b>Neun Bauarten im Vergleich</b><span>Gewicht, Dämmung, Regen und Aufwand. Die Rangliste lässt sich selbst gewichten.</span></a>
+    <a href="bauen/"><img src="img/bauen.png" alt="" width="1300" height="800"><b>Eine Person baut die Wand</b><span>Die empfohlene Bauart Schritt für Schritt, mit allen Teilen und Gewichten.</span></a>
+    <a href="feuchte/"><img src="img/feuchte.png" alt="" width="1300" height="800"><b>Hält die Lehmwand trocken?</b><span>Ein Jahr Wiener Wetter in der Wand, dazu das Glaser-Verfahren zum Mitrechnen.</span></a>
+    <a href="sicherheit/"><img src="img/sicherheit.png" alt="" width="1300" height="800"><b>Wie sicher sind die Zahlen?</b><span>Was passiert, wenn die Materialwerte nicht stimmen. Mit Reglern für alle Werte.</span></a>
+    <a href="fadenwand/"><img src="img/fadenwand.png" alt="" width="1300" height="800"><b>Die Fadenwand</b><span>Ein Gegenentwurf: Die Lehmschale hängt an einem gewickelten Basaltfaden.</span></a>
+  </div>
+</section>
+<section class="band"><div class="two">
+  <div><h2>Vor dem Weiterrechnen klären</h2><ul>
+    <li>Die Maße der Angabe ergeben 203 mm, erlaubt sind 200.</li>
+    <li>Sind die Verbindungsstäbe 5 oder 8 mm dick?</li>
+    <li>Fichte mit 680 kg/m³ ist sehr schwer, üblich sind rund 450.</li>
+    <li>Gilt U ≤ 0,20 für das Element allein oder mit der alten Mauer?</li>
+    <li>Putzarmierung, Feldanker und Tragrahmen fehlen in der Angabe.</li></ul></div>
+  <div><h2>Zuerst im Labor prüfen</h2><ol>
+    <li>Lehmplatte im Frost. Eine für außen zugelassene haben wir nicht gefunden.</li>
+    <li>Dampfdurchlass des Lehmputzes (µ).</li>
+    <li>Auszug der Anker aus der alten Mauer.</li>
+    <li>Wie stark der Luftspalt wirklich durchlüftet.</li>
+    <li>Sogversuch an einem ganzen Element.</li></ol></div></div>
+</section>
+<section class="band tint"><h2>Ausführliche Berichte</h2>
+  <p>Die Arbeitsberichte mit allen Tabellen, auf Englisch.</p>
+  <ul class="rep">
+<li><a href="berichte/solvers.html">Heat: Abaqus, EdelweissFE/Marmot, own FE</a><span>Alle Wärmefälle, Netzstudie, Kälteeinbruch</span></li>
+<li><a href="berichte/hygro_solvers.html">Moisture: codes compared</a><span>Feuchte in 3D, Jahresgang, Regen gegengeprüft</span></li>
+<li><a href="berichte/hygro.html">Moisture: results and hand calculations</a><span>Alle Wände, Glaser, Regenschutz, Austrocknung</span></li>
+<li><a href="berichte/hygro_data.html">Moisture: material and climate data</a><span>Werte mit Quellen</span></li>
+<li><a href="berichte/structure.html">Structure and buildability</a><span>Statik der Hybridwand, Montage</span></li>
+<li><a href="berichte/optimizer.html">Optimiser</a><span>Suche nach dem leichtesten Entwurf</span></li>
+<li><a href="berichte/neu.html">New variants for one worker</a><span>Schindelwände, Aerogel, Strohmodul</span></li>
+<li><a href="berichte/verify2.html">Checks of the alternatives</a><span>Gegenprüfung von Fadenwand und Holzvarianten</span></li>
+<li><a href="berichte/fadenwand.html">Thread wall</a><span>Konzept und Rechnung</span></li>
+<li><a href="berichte/sensitivity_params.html">Parameter ranges</a><span>Realistische Bereiche</span></li>
+<li><a href="berichte/sensitivity_thermal.html">Sensitivity: heat</a><span>Streuung der U-Werte</span></li>
+<li><a href="berichte/sensitivity_structure.html">Sensitivity: structure</a><span>Streuung der Statik</span></li>
+  </ul>
+</section>
+<footer class="band blue"><p>Das ist eine Studie und kein Standsicherheitsnachweis. Nichts davon wurde gebaut, geprüft oder unabhängig begutachtet. Viele Widerstände und Materialwerte sind angenommen und als solche gekennzeichnet. Klimadaten: <a href="https://doi.org/10.60669/9bdm-yq93">GeoSphere Austria</a>, Wien Hohe Warte, <a href="https://creativecommons.org/licenses/by/4.0/deed.de">CC BY 4.0</a>, verändert.</p></footer>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Die Fadenwand</title>
+<meta name="description" content="Interactive 3D concept for a clay facade element whose outer shell hangs on one wound basalt thread, like the spokes of a wheel. Step through all 182 winding segments in a plan and a 3D jig, copy the sequence, try thread tension and slack, see heat cross an air gap, tune an insulation core of straw and foil paper leaves. German page on deep red. Also: hand winding instruction, tensegrity wall, spoked wall panel, reflective insulation.">
+<link rel="icon" href="data:,">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../fonts/familjen-grotesk.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#170d0f);--ink:light-dark(#23110f,#f7ebe8);--mute:light-dark(#6d5551,#c0a8a3);--line:light-dark(#dccbc7,#4a3034);--red:#8c1829;--hot:light-dark(#b01f35,#ff8a94);--sun:#ffd35c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Familjen Grotesk","Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(40px,6vw,84px) max(5vw,16px)}.band>*{max-width:1240px;margin-inline:auto}
+.red{background:var(--red);color:#fff;--ink:#fff;--mute:#f3cfd0;--line:#b9505d;--hot:var(--sun)}
+h1,h2{font-weight:700;line-height:1.02;letter-spacing:-.025em;margin:0;text-wrap:balance}h1{font-size:clamp(38px,5.4vw,64px)}h2{font-size:clamp(30px,4vw,44px);margin-bottom:16px}h3{font-size:20px;line-height:1.25;margin:0 0 6px}
+p{margin:0 0 14px;max-width:66ch}.mute{color:var(--mute)}.small{font-size:15px;color:var(--mute)}
+.hero{padding-top:28px;padding-bottom:36px}.lead p{margin:18px 0 0}.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:'l s' 'n s' 'c s';grid-template-rows:auto 1fr auto;gap:20px 40px}.lead{grid-area:l}#stage{grid-area:s}#note{grid-area:n;align-self:end}.top .ctl{grid-area:c}
+#stage{height:clamp(560px,82vh,800px);touch-action:pan-y;cursor:grab}#stage canvas{display:block}#note{margin:0;max-width:380px;font-size:16px;min-height:88px}
+#note b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center}
+button{font-family:inherit;font-size:16px;font-weight:600;line-height:1;min-height:44px;padding:0 16px;border:1.5px solid currentColor;background:none;color:inherit;border-radius:4px;cursor:pointer}button[aria-pressed=true],button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}.red button[aria-pressed=true],.red button.go{background:#fff;color:var(--red);border-color:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:6px}:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+label{display:grid;gap:4px;font-size:16px;flex:1 1 170px}input[type=range]{width:100%;height:32px;accent-color:var(--hot);margin:0}
+.keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}.keys b{display:block;font-size:clamp(28px,3.6vw,42px);line-height:1.05;font-variant-numeric:tabular-nums}.keys span{font-size:15px;color:var(--mute)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px;margin-top:28px}.three svg{width:100%;height:190px;display:block;margin-bottom:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:start}
+.bar{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 76px;gap:12px;align-items:center;margin:9px 0;font-size:16px}.bar i{position:relative;height:24px;background:color-mix(in srgb,var(--line) 45%,transparent)}.bar i b{position:absolute;inset:0 auto 0 0;background:var(--mute)}.bar.me i b{background:var(--hot)}.bar em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.bar i u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--ink)}
+.bar i s{position:absolute;top:3px;bottom:3px;width:5px;margin-left:-2px;background:var(--ink)}.bar.rg{grid-template-columns:minmax(0,190px) minmax(0,1fr) 116px}
+.big{font-size:clamp(48px,7vw,76px);font-weight:700;line-height:1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+ol{margin:20px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 36px;counter-reset:s}ol li{counter-increment:s;border-top:2px solid var(--ink);padding-top:10px}ol h3::before{content:counter(s) ". "}
+@media(max-width:760px){.two,.three,ol,.top{grid-template-columns:minmax(0,1fr)}.top{grid-template-areas:'l' 's' 'n' 'c';grid-template-rows:none;gap:12px}.keys{grid-template-columns:repeat(2,minmax(0,1fr))}#stage{height:480px}.bar{grid-template-columns:minmax(0,1fr) 70px}.bar i{grid-row:2;grid-column:1/-1}#note{max-width:none;font-size:15px}#note b{font-size:24px}}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 14px;border:1.5px solid var(--line);border-radius:4px;color:var(--ink);text-decoration:none;font-weight:600;font-size:16px}html{scroll-behavior:smooth;scroll-padding-top:12px}
+.red{--board:#7a1222;--done:#f1d8b4;--warm:#ffd35c;--cold:#b9d4e6}:root{--board:light-dark(#fbf4ee,#22141a);--done:light-dark(#8a6a52,#c9a98c);--warm:light-dark(#d2452f,#ff8a6c);--cold:light-dark(#3a6f96,#86b9dc);--foil:light-dark(#8d979c,#dfe6ea);--straw:light-dark(#b98a22,#e2b84e)}
+.wick{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);grid-template-areas:'p c' 'p j' 'p j';grid-template-rows:auto 1fr;gap:18px clamp(20px,4vw,56px);margin-top:24px}
+.wctl{grid-area:c;background:var(--red);z-index:2;display:grid;gap:12px;align-content:start}#wT{min-height:84px;margin:0;font-size:16px}#wT b{display:block;font-size:clamp(21px,2.4vw,28px);line-height:1.15;margin-bottom:4px}
+#plan{grid-area:p;display:block;width:100%;max-width:560px;height:auto;aspect-ratio:var(--ar);max-height:1000px}#plan path{fill:none}#plan text{font:700 24px "Familjen Grotesk",Arial,sans-serif;text-anchor:middle;fill:#fff}.hk circle{fill:var(--board);stroke:#fff;stroke-width:2.5}.dw{fill:var(--line);fill-opacity:.35;stroke:var(--done);stroke-width:2;stroke-dasharray:6 5}.hb circle{fill:none;stroke:#fff;stroke-width:4}.hb .b{fill:#fff;stroke:none}#plan .hb text{font-size:32px;fill:var(--red)}
+#plan .on circle{stroke:var(--hot);stroke-width:7}#plan .hk.on circle{fill:var(--hot)}#plan .hk.on text{fill:#3a0a12}#plan .hb.on .b{fill:var(--hot);stroke:none}
+#jig{grid-area:j;position:relative;min-height:460px;height:100%;overflow:hidden;touch-action:pan-y;cursor:grab}#jig canvas{display:block;position:absolute;inset:0}.tag{position:absolute;left:0;top:0;font-size:15px;font-weight:600;line-height:1;padding:5px 7px;border-radius:3px;background:#4d0d18;color:#fff;pointer-events:none;white-space:nowrap}.tag.hub{background:#fff;color:#8c1829}
+.chk{display:flex;align-items:center;gap:8px;flex:none;min-height:44px}.chk input{width:22px;height:22px;accent-color:var(--hot)}
+#chain{max-width:none;line-height:1.75;font-variant-numeric:tabular-nums;margin-top:14px}#chain span{padding:1px 4px;border-radius:3px}#chain .old{opacity:.55}#chain .on{background:var(--hot);color:#3a0a12;font-weight:700}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px;margin-top:24px}.figs svg{display:block;width:100%;height:auto;margin-bottom:12px}.figs text,.lab text{font:600 14.5px "Familjen Grotesk",Arial,sans-serif;fill:currentColor}
+table{width:100%;border-collapse:collapse;font-size:16px;margin-top:10px}td,th{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--line)}h2+p,h2+.two{margin-top:0}.sub{margin-top:44px}
+.nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin:18px 0}.nums b{display:block;font-size:clamp(24px,3vw,34px);line-height:1.1;font-variant-numeric:tabular-nums}.nums span{font-size:15px;color:var(--mute)}
+.pm{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;align-items:center;margin-top:14px}#playmap{width:100%;height:auto;display:block;overflow:visible}#gap{display:block;width:100%;height:420px}.sides{display:flex;justify-content:space-between;font-weight:600;font-size:16px;margin-bottom:6px}.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;margin-top:10px}.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px}
+@media(max-width:760px){.wick{grid-template-columns:minmax(0,1fr);grid-template-areas:'c' 'p' 'j'}.wctl{position:sticky;top:0;padding-block:8px;gap:4px;border-bottom:1px solid var(--line)}.wctl button{padding:0 11px}.wctl .chk{gap:5px}#wT{min-height:74px;font-size:15px}#jig{height:440px}.pm{grid-template-columns:110px minmax(0,1fr);gap:16px}#gap{height:340px}}
+@media(max-width:1000px){.bar{grid-template-columns:minmax(0,1fr) auto}.bar i{grid-row:2;grid-column:1/-1}.bar.rg{grid-template-columns:minmax(0,1fr) auto}}
+@media(max-width:1000px) and (min-width:761px){#plan .hk text{font-size:28px}.figs{grid-template-columns:1fr 1fr}.figs>div:last-child{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;column-gap:32px}.figs>div:last-child svg{grid-row:1/3}}
+@media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td:first-child{padding-inline-start:0;font-weight:700}.stack td+td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mute)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/controls/OrbitControls.js":"../lib/OrbitControls.js","three/addons/environments/RoomEnvironment.js":"../lib/RoomEnvironment.js"}}</script>
+</head>
+<body>
+<style>.sitebar{background:#10162e;color:#edf0fb;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:0 max(5vw,16px);font:600 15px/1.2 Barlow,Arial,sans-serif}.sitebar a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 12px;color:inherit!important;text-decoration:none;border:0!important;border-radius:0!important;background:none!important}.sitebar a:first-child{margin-left:-12px}.sitebar a[aria-current]{box-shadow:inset 0 -3px #ffca6e}.sitebar a:focus-visible{outline:2px solid #ffca6e;outline-offset:-2px}</style><nav class="sitebar" aria-label="Alle Seiten"><a href="../">Übersicht</a><a href="../fe/">FE-Ergebnisse</a><a href="../element/">Element</a><a href="../vergleich/">Vergleich</a><a href="../bauen/">Aufbau</a><a href="../feuchte/">Feuchte</a><a href="../sicherheit/">Unsicherheit</a><a href="../fadenwand/" aria-current=page>Fadenwand</a><a href="../berichte/solvers.html">Berichte</a></nav>
+<header class="band red hero">
+  <div class="top"><div class="lead"><h1>Eine Wand an einem Faden</h1><p>Ein Rad trägt mit dünnen Speichen statt mit dicken Balken. Genauso hängt hier die Lehmschale: ein einziger gewickelter Basaltfaden zieht, zwanzig Holzdübel drücken. Kein Stahl läuft durch die Dämmung.</p></div>
+  <div id="stage"></div><p id="note" aria-live="polite">3D-Modell wird aufgebaut</p>
+  <div class="ctl"><button class="go" id="wind" type="button">Faden wickeln</button>
+    <div class="seg" id="cases" role="group" aria-label="Belastung"><button type="button" data-c="eigen">Eigengewicht</button><button type="button" data-c="sog_sls">Windsog</button><button type="button" data-c="druck_uls">Winddruck</button><button type="button" data-c="gerissen">18 Fäden reißen</button></div>
+    <label for="skin">Lehmschale ausblenden<input id="skin" type="range" min="0" max="100" value="72"></label>
+    <label for="pull">Auseinanderziehen<input id="pull" type="range" min="0" max="100" value="30"></label></div></div>
+  <div class="keys" id="keys"></div>
+</header>
+<nav aria-label="Abschnitte"><a href="#bauen">So wird sie gebaut</a><a href="#wickeln">Faden wickeln</a><a href="#lehre">Wickellehre</a><a href="#spannung">Fadenspannung</a><a href="#luft">Luftblätter</a><a href="#rechner">U-Wert</a><a href="#blatt">Kern von Hand</a><a href="#vergleich">Vergleich</a><a href="#risiken">Schwachstellen</a></nav>
+
+
+<section class="band"><h2>Drei alte Ideen, neu verbunden</h2>
+  <div class="three">
+    <div><svg viewBox="0 0 300 190" role="img" aria-label="Speichenrad"><g fill="none" stroke="currentColor" stroke-width="2" id="wheel"></g></svg><h3>Das Speichenrad zieht</h3><p>Von der Nabe in jeder Ecke fächern 45 Fäden zu 45 Haken im Putz auf. Jeder Punkt hängt an allen vier Ecken. Reißt ein Faden, übernehmen die Nachbarn.</p></div>
+    <div><svg viewBox="0 0 300 190" role="img" aria-label="Holz drückt, Faden zieht"><g fill="none" stroke="currentColor" stroke-width="2"><path d="M40 15V175M260 15V175" stroke-width="5"/><path d="M40 30L260 95M40 95L260 95M40 160L260 95" stroke="var(--hot)" stroke-width="2.5"/><path d="M40 62H260M40 128H260" stroke-width="11" opacity=".45"/></g><g font-size="15" fill="currentColor"><text x="52" y="24">Lehm</text><text x="212" y="24">Wand</text></g></svg><h3>Holz drückt, Basalt zieht</h3><p>Ein Faden kann nicht drücken. Bei Winddruck stützen zwanzig Fichtendübel die Schale gegen die Wand ab. Jedes Material macht nur, was es gut kann.</p></div>
+    <div><svg viewBox="0 0 300 190" role="img" aria-label="Luftschichten zwischen Papierblättern" id="leafico"></svg><h3>Luft statt Dämmstoff</h3><p>Ruhende Luft dämmt besser als Holzfaser. Strohhalme halten 17 Papierblätter auf Abstand, eine hauchdünne Metallschicht in jedem Spalt hält die Wärmestrahlung zurück.</p></div>
+  </div></section>
+
+<section class="band" id="bauen" style="padding-top:0"><h2>So würde ich sie bauen</h2><p>Die Bauanleitungen auf dieser Seite sind Vorschläge. Gerechnet sind Wärme, Fadenkräfte und Putzspannung; gebaut hat das noch niemand.</p><ol>
+  <li><h3>Lehre aufbauen</h3><p>45 kleine Putzhaken stecken auf Stiften in einem Brett. Vier Stahlscheiben Ø 80 mm, die Naben, hängen 156 mm darüber an einem Rahmen, genau dort, wo später die M12 sitzen.</p></li>
+  <li><h3>Einen Faden wickeln</h3><p>Der trockene Basaltfaden läuft ohne Schnitt von Nabe zu Haken zu Nabe. Erst wenn alles sitzt, kommt mit dem Pinsel Harz darauf.</p></li>
+  <li><h3>Kern einbringen</h3><p>Einfach: Holzfaser oder Strohhäcksel zwischen die Fäden füllen. 20 Holzdübel mit Scheiben Ø 40 mm kommen genau in die Lücken zwischen den Fäden. Ehrgeizig: ein Kern aus Luftblättern.</p></li>
+  <li><h3>Lehm auftragen</h3><p>Außen 15 mm Putz über Haken und Netz. Innen 15 mm der Hinterfüllung, die übrigen 20 mm mit den Heizrohren liegen schon an der Wand.</p></li>
+  <li><h3>Einhängen</h3><p>Die Nabe hat ein Schlüsselloch und rutscht auf den M12 in der Mauer. Eine schräge Flanke kann das Element dabei an die Wand ziehen. Auf Fadenspannung aus dem Einhängen verlasse ich mich nicht, die Rechnung kommt ohne sie aus.</p></li>
+  <li><h3>Wieder abnehmen</h3><p>Anheben, aushängen. Lehm, Stroh, Holz und Faden lassen sich trennen; nur Harz und Metallschicht stören den Kreislauf.</p></li></ol></section>
+
+<section class="band red" id="wickeln"><h2>Den Faden von Hand wickeln</h2>
+  <p>Sie stehen vor der Lehre und schauen von oben auf die Naben A bis D. Unter ihnen liegen die Haken 1 bis 45. Die gestrichelten Kreise sind die Plätze der Holzdübel, dort darf kein Faden laufen. Der Faden geht abwechselnd nach unten zu einem Haken und wieder hoch zu einer Nabe. Im Plan ist das spätere Außengesicht unten, das Modell ganz oben zeigt die Wand von der anderen Seite.</p>
+  <div class="wick">
+    <div class="wctl"><p id="wT" aria-live="polite"></p>
+      <div class="seg"><button type="button" id="prev">Zurück</button><button type="button" id="next" class="go">Weiter</button><button type="button" id="play">Abspielen</button><span class="chk"><input type="checkbox" id="fast"><label for="fast" style="flex:none">schnell</label></span></div>
+      <label for="step"><span>Segment <b id="stepO"></b></span><input id="step" type="range" min="1" max="182" value="37"></label></div>
+    <svg id="plan" role="img" aria-label="Wickelplan mit Naben A bis D und nummerierten Haken"></svg>
+    <div id="jig" role="img" aria-label="3D-Modell der Wickellehre mit dem Faden bis zum gewählten Segment"></div>
+  </div>
+  <h3 class="sub">Die ganze Folge zum Mitnehmen</h3>
+  <div class="ctl"><div class="seg" id="piece" role="group" aria-label="Werkstück"><button type="button" data-p="voll">Ganzes Element</button><button type="button" data-p="probe">Probestück 40 × 40 cm</button></div><span id="wInfo"></span></div>
+  <p id="chain"></p>
+  <div class="seg"><button type="button" id="copyC">Kurzform kopieren</button><button type="button" id="copyL">Liste kopieren</button></div>
+  <p style="margin-top:14px">Zwei Fadenstücke liegen doppelt, die von Haken 23 (beim Probestück Haken 5) zu den Naben A und B. Ohne diese zwei Wiederholungen ginge die Runde nicht mit einem einzigen Faden auf.</p></section>
+
+<section class="band" id="lehre"><h2>Die Wickellehre und eine einfache Bremse</h2>
+  <div class="figs">
+    <div><svg viewBox="0 0 360 292" role="img" aria-label="Schnitt durch die Wickellehre"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="238" width="344" height="16" fill="var(--straw)" fill-opacity=".45"/><rect x="18" y="86" width="26" height="152" fill="var(--straw)" fill-opacity=".3"/><rect x="316" y="86" width="26" height="152" fill="var(--straw)" fill-opacity=".3"/><rect x="8" y="68" width="344" height="18" fill="var(--straw)" fill-opacity=".45"/><path d="M84 56V108M276 56V108" stroke-width="5"/></g>
+      <g stroke="var(--hot)" stroke-width="1.8" id="jigT"></g><g fill="currentColor"><rect x="66" y="104" width="36" height="6"/><rect x="258" y="104" width="36" height="6"/><g id="jigP"></g></g>
+      <path d="M306 110V228M301 110h10M301 228h10" stroke="currentColor" stroke-width="1.5" fill="none"/><text x="298" y="170" text-anchor="middle" transform="rotate(-90 298 170)">156 mm</text><text x="180" y="50" text-anchor="middle">Rahmen spreizt die Naben</text><text x="108" y="102">Nabe am M12</text><text x="36" y="180" transform="rotate(-90 36 180)">Klotz</text><text x="180" y="276" text-anchor="middle">Brett mit 45 Haken auf Stiften</text></svg>
+      <h3>Lehre im Schnitt</h3><p>Die Naben hängen von oben am Rahmen. Pfosten vom Brett aus gehen nicht, denn die Haken 1, 9, 37 und 45 sitzen direkt unter den Naben. Vier Klötze außerhalb des Elements halten den Abstand.</p></div>
+    <div><svg viewBox="0 0 360 292" role="img" aria-label="Fadenbremse aus Filz mit Prüfgewicht"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="58" cy="112" r="38"/><circle cx="58" cy="112" r="24"/><circle cx="58" cy="112" r="5" fill="currentColor"/><rect x="140" y="48" width="70" height="20" fill="var(--straw)" fill-opacity=".45"/><rect x="140" y="80" width="70" height="20" fill="var(--straw)" fill-opacity=".45"/><path d="M175 26V122M163 26h24" stroke-width="4"/><circle cx="300" cy="82" r="8"/><path d="M8 170H352" stroke-opacity=".35"/></g><rect x="140" y="68" width="70" height="5" fill="var(--mute)"/><rect x="140" y="75" width="70" height="5" fill="var(--mute)"/>
+      <path d="M58 74H300Q308 74 308 84V206" stroke="var(--hot)" stroke-width="3" fill="none"/><path d="M290 206h36l8 46h-52z" fill="currentColor"/><g><text x="58" y="172" text-anchor="middle" dy="-6">Spule</text><text x="194" y="32">Schraube</text><text x="175" y="142" text-anchor="middle">Filzbremse</text><text x="276" y="112" text-anchor="end">Ring</text><text x="274" y="226" text-anchor="end">Prüfgewicht 1 kg</text><text x="274" y="246" text-anchor="end">nur zum Einstellen</text></g></svg>
+      <h3>Bremse mit Gewicht einstellen</h3><p>Der Faden läuft zwischen zwei Filzstreifen durch. Ein Gewicht an das freie Ende hängen und die Schraube lösen, bis es langsam sinkt. 1 kg entspricht 10 N, das genügt. Dann das Gewicht abnehmen und wickeln, ohne die Schraube zu verstellen.</p></div>
+    <div><svg viewBox="0 0 360 292" role="img" aria-label="Faden an Haken und Nabe"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="24" y="206" width="112" height="18" fill="var(--straw)" fill-opacity=".45"/><path d="M80 206V160" stroke-width="7"/><circle cx="80" cy="142" r="19" stroke-width="7"/><circle cx="256" cy="130" r="62"/><circle cx="256" cy="130" r="50" stroke-dasharray="4 4"/><circle cx="256" cy="130" r="11"/></g>
+      <path d="M14 44L62 136A19 19 0 0 0 98 136L140 40" stroke="var(--hot)" stroke-width="3" fill="none"/><path d="M168 262L203.5 153A57 57 0 1 1 308.500 153L340 262" stroke="var(--hot)" stroke-width="3" fill="none"/><g><text x="80" y="246" text-anchor="middle">runde Öse</text><text x="80" y="264" text-anchor="middle">auf Stift</text><text x="256" y="152" text-anchor="middle" dy="8">M12</text><text x="256" y="52" text-anchor="middle">Nabe mit Rille</text><text x="256" y="284" text-anchor="middle">zu den Haken</text></g></svg>
+      <h3>Halt an Haken und Nabe</h3><p>Am Haken einmal um die runde Öse, an der Nabe in die Rille und weiter. Basalt mag keine scharfen Knicke, deshalb alle Kanten runden. Nur Anfang und Ende werden verknotet, beide an einer Nabe, und mit Harz gesichert.</p></div>
+  </div>
+  <h3 class="sub">Reihenfolge der Arbeit</h3><ol style="margin-top:10px">
+    <li><h3>Vorbereiten</h3><p>Haken und Naben einsetzen, Nummern und Buchstaben auf Brett und Rahmen schreiben. Handschuhe und Schutzbrille tragen, Basaltfasern jucken.</p></li>
+    <li><h3>Trocken wickeln</h3><p>Faden an Nabe C anknoten und der Folge nachgehen. Zu zweit geht es leichter: Eine Person führt den Faden, die andere sagt an und hakt ab.</p></li>
+    <li><h3>Spannung prüfen</h3><p>Mit einer Federwaage 1 N, also 100 g, quer an der Fadenmitte ziehen und den Weg messen. Der Rechner im nächsten Abschnitt nennt den Sollwert. Zupfen zeigt nur, ob gleich lange Fäden gleich klingen.</p></li>
+    <li><h3>Stück für Stück klemmen</h3><p>Jedes Fadenstück einzeln straffen und klemmen, höchstens 0,3 mm zu lang, solange kein Harz daran ist. Am Ende ziehen hilft nicht: Die Reibung an Haken und Naben schluckt nach etwa sechs Stücken rund 90 % (Reibwert 0,2 angenommen).</p></li>
+    <li><h3>Harz aufpinseln</h3><p>Fäden, Haken und Naben satt einstreichen und nach Datenblatt aushärten lassen. Für Lüftung sorgen. Harz soll den Faden an jedem Haken festhalten, damit ein Riss örtlich bleibt.</p></li>
+    <li><h3>Füllen, wenden, verputzen, lösen</h3><p>Kern einfüllen und Dübel setzen. Wenden, vollflächig auflegen, Brett abschrauben, Putz auftragen. Rahmen und Klötze halten die Naben, bis der Putz hart ist. Erst dann lösen.</p></li></ol>
+  <div class="two sub"><div><h3>Tragen: nie mit dem Putz nach oben</h3><p>Liegt die Schale oben, wird der Faden schlaff und der Putz biegt sich zwischen den Dübeln durch. An den vier Naben getragen bricht er. Hängt der Putz unten, tragen ihn die Fäden.</p><div id="trans"></div><p class="small">Zugspannung im Putz beim Tragen, Gewicht doppelt angesetzt, Strich = Grenze 0,7 MPa. Gerechnet mit dem vorgeschlagenen Innenrahmen und noch mit zwölf Dübeln. Aufrechtes Tragen ist nicht gerechnet.</p></div>
+    <div><h3>Vorschlag: ein Innenrahmen aus Brettern</h3><p>Ohne Lehre hält nur die dünne innere Lehmschicht die Naben. Besser wären zwei stehende und drei liegende Bretter 100 × 15 mm, zusammen <span id="fr"></span> kg, in den inneren 15 mm Lehm, die zum Element gehören.</p><p><b>Der Haken daran:</b> Unter knapp der Hälfte der Fläche bleiben dann nur 20 mm Lehm statt der verlangten 35 mm. Das widerspricht der Vorgabe und muss entschieden werden. Verschraubung der Naben und Auflager der inneren Dübel sind offen.</p></div></div>
+  <h3 class="sub">Material und Werkzeug</h3>
+  <table class="stack"><thead><tr><th>Was</th><th>Probestück 40 × 40 cm</th><th>Ganzes Element 60 × 125 cm</th></tr></thead><tbody id="mat"></tbody></table>
+  <p class="small" style="margin-top:12px">Fadenlängen, Putz und Dämmung sind aus der Geometrie gerechnet, die Reserve beim Faden ist geschätzt. Das Probestück hat vier eigene Naben. Mit nur einer Nabe würde die Schale unter Last zur Seite pendeln.</p></section>
+
+<section class="band red" id="spannung"><h2>Die Handspannung macht vor allem den Faden gerade</h2>
+  <div class="two"><div>
+    <p>Basalt ist steif. Bei Handkraft dehnt sich der Faden nur um etwa ein bis zwei Zehntel Millimeter. Rücken die Naben beim Lösen aus der Lehre um so viel zusammen, ist die Spannung weg.</p><p id="preT">Das ist kein Schaden. Der Faden soll beim Härten gerade liegen. Im Betrieb spannen ihn Eigengewicht und Windsog, und zwar sofort, wenn er vorher kein Spiel hatte. Bleibt doch Spannung erhalten, wird die Schale steifer, aber der Putz bekommt schon ohne Wind Zug.</p><p id="preN"></p>
+    <label for="tN" class="sub" style="margin-top:22px"><span>Mit der Hand gezogen: <b id="tNo"></b></span><input id="tN" type="range" min="5" max="50" value="10"></label>
+    <div id="tOut"></div>
+    <div class="nums"><div><b id="tSag"></b><span>Durchhang des längsten Fadens</span></div><div><b id="tDef"></b><span>seitlicher Weg bei 100 g Zug in der Mitte, Faden 69 cm</span></div><div><b id="tHub"></b><span>zieht an jeder Nabe zur Mitte hin</span></div><div><b id="tBoard"></b><span>zieht insgesamt Brett und Rahmen zusammen</span></div></div>
+    <p>Die Lehre muss also viel mehr aushalten als der einzelne Faden. Deshalb verbindet ein geschlossener Rahmen die vier Naben. Gibt er während des Wickelns nach, werden die ersten Fäden wieder locker: am Ende alle noch einmal prüfen.</p>
+  </div><div>
+    <h3>Nach dem Lösen aus der Lehre</h3><label for="tCut"><span>Faden wird kürzer um: <b id="tCuto"></b></span><input id="tCut" type="range" min="0" max="50" value="10"></label><div id="tRest"></div><p id="tRt"></p><p style="margin-top:18px"><b>So viel der Fadenspannung bleibt am ganzen Element</b>, je nachdem, was die Naben auseinanderhält:</p><div id="tKept"></div><p class="small">62 % gelten nur, solange Lehre oder Hauswand Naben und Dübelenden starr halten. Wird das freie Element flach an die Wand geschraubt, kommt die Spannung im elastischen Modell zurück. Kriechen von Harz, Holz und Lehm ist nicht enthalten. Abaqus, 25 N, noch mit zwölf Dübeln.</p></div></div>
+  <div class="two sub"><div><h3>Wenn der Faden Spiel hat</h3><label for="tSl"><span>Schlupf je Faden: <b id="tSlo"></b></span><input id="tSl" type="range" min="0" max="30" value="10"></label>
+    <div class="pm"><svg id="playmap" viewBox="0 0 600 1250" role="img" aria-label="Spiel der Schale an jedem Haken"></svg><div><div class="big" id="tPlay" style="font-size:clamp(38px,5vw,60px)"></div><p id="tPlayT" style="margin-top:8px"></p></div></div>
+    <p style="margin-top:14px">Flache Fäden verzeihen wenig: In der Mitte wird aus jedem Millimeter Schlupf rund vier Millimeter Spiel.</p></div><div><h3>Wie genau muss man wickeln? Höchstens etwa 0,3 mm Schlupf</h3><div id="tSlack"></div><p id="tSlackT" style="margin-top:14px"></p></div></div>
+  <p class="small" style="margin-top:20px">Gerechnet mit EA = 150 kN (50 GPa × 3 mm², Annahme für den harzgetränkten Faden). Ein trockener Faden verhält sich etwas anders. Spiel: Der kürzeste der vier Fäden hält den Haken zuerst fest.</p></section>
+
+<section class="band" id="luft"><h2>Warum dünne Luftschichten dämmen</h2>
+  <div class="two"><div>
+    <div class="sides"><span>warme Seite</span><span>kalte Seite</span></div><canvas id="gap" role="img" aria-label="Ein Luftspalt mit Luftteilchen, Wärmestrahlung und Strohhalm"></canvas>
+    <div class="key"><span><i style="background:var(--warm)"></i>Luftteilchen, sie geben Wärme von Stoß zu Stoß weiter</span><span><i style="background:var(--hot);border-radius:2px;height:4px;vertical-align:middle"></i>Wärmestrahlung</span><span><i style="border:3px solid var(--straw)"></i>Strohhalm als Abstandhalter</span></div></div>
+  <div><p>Wärme hat im Spalt drei Wege: durch die ruhende Luft, als Strahlung von Blatt zu Blatt und durch die Halme. Der vierte Weg, umwälzende Luft, fällt weg, solange der Spalt schmal und dicht ist. Die Metallschicht wirft den größten Teil der Strahlung zurück.</p>
+    <div class="seg" id="foil" role="group" aria-label="Metallschicht"><button type="button" data-f="1">mit Metallschicht</button><button type="button" data-f="0">nur Papier</button></div>
+    <label for="gW" style="margin:18px 0 8px"><span>Spalt: <b id="gWo"></b></span><input id="gW" type="range" min="40" max="300" value="82"></label>
+    <div id="gBars"></div><div class="big" id="gL" style="margin-top:18px"></div><p id="gT"></p>
+    <p class="small">Formel für geschlossene Luftschichten nach EN ISO 6946, Emissionsgrad 0,05 mit und 0,9 ohne Metallschicht, bei 5 °C. Die Prozente zeigen die Anteile ohne den Zuschlag. Das Bild ist vergrößert und zeigt das Prinzip, nicht die Zahl der Teilchen.</p></div></div></section>
+
+<section class="band red" id="rechner"><h2>Unter 0,20 ohne Mauer: nur im besten Fall</h2>
+  <div class="two"><div>
+    <p>Alle Grenzen der Vorgabe bleiben: 200 mm Element, 150 mm Dämmzone, 15 mm Putz, 35 mm Hinterfüllung. Nur der Dämmstoff ist ein anderer. Der Rechner zeigt den besten Fall: alle Stoffwerte wie angenommen, alles sauber gebaut.</p>
+    <div class="ctl" style="display:grid;gap:14px"><label for="n"><span>Luftschichten: <b id="nO"></b></span><input id="n" type="range" min="4" max="24" value="18"></label>
+    <label for="eps"><span>Emissionsgrad der Folie: <b id="eO"></b></span><input id="eps" type="range" min="3" max="90" value="5"></label>
+    <div class="seg" id="wall" role="group" aria-label="Mauer dahinter"><button type="button" data-w="0">ohne Mauer</button><button type="button" data-w="25">25 cm Ziegel</button><button type="button" data-w="38">38 cm Ziegel</button></div></div>
+  </div><div><div class="big" id="uO"></div><p id="uT"></p><div id="uB"></div><p class="small">Balken: U-Wert, Strich = 0,20 W/m²K. Schichten nach EN ISO 6946 gerechnet, Zuschlag für Fäden, Dübel und Naben aus dem 3D-FE-Modell. 10 % Sicherheitszuschlag auf den Kern und 2 % Kontaktfläche der Halme sind angenommen. Jeder Spalt hat hier eine Metallschicht, auch der letzte. 20 Dübel.</p></div></div>
+  <h3 class="sub">So weit streut der U-Wert unter realistischen Annahmen</h3><div class="two"><div id="rgB"></div><div><p id="rgT"></p><p class="small">Balken: 90 % der Fälle, wenn Stoffwerte und Ausführung in realistischen Grenzen schwanken. Kurzer dicker Strich: bester Fall. Langer dünner Strich: 0,20 W/m²K. Gerechnet noch mit zwölf Dübeln, 20 Dübel kosten zusätzlich 0,001.</p></div></div></section>
+
+<section class="band" id="blatt"><h2>Einen Luftblätter-Kern von Hand bauen</h2>
+  <ol><li><h3>Rahmen</h3><p>Dünne Leisten 60 × 125 cm als Randabschluss, innen 147 mm tief. Für den ersten Versuch reichen 50 × 50 cm.</p></li>
+  <li><h3>Blätter</h3><p>17 Bögen kräftiges Papier mit dünner Metallschicht auf einer Seite, dazu ein 18. als Abdeckung. Mit einer Nadelwalze alle gleich fein lochen. Gerechnet passt ein s<sub>d</sub>-Wert je Blatt von 0,05 bis 0,16 m: Offener fällt mehr Wasser hinter dem Putz an, dichter trocknet eingedrungenes Wasser im Sommer nicht mehr aus.</p></li>
+  <li><h3>Halme</h3><p>Nach Durchmesser sortieren, Ziel 8,2 mm. Getreidehalme sind oft dünner, dann helfen Schilf oder zwei Lagen. Reihen im Abstand von etwa 5 cm mit wenig Leim auf das Blatt kleben.</p></li>
+  <li><h3>Stapeln</h3><p>Blatt, Halme längs, Blatt, Halme quer, bis 18 Spalte gefüllt sind. Durch den Wechsel um 90 Grad berühren sich die Halme nur an den Kreuzungen, das hält die Wärmebrücke klein.</p></li>
+  <li><h3>Ränder schließen</h3><p>Alle vier Kanten jeder Schicht mit Papierband abkleben. Zieht Luft durch, gilt die Rechnung nicht mehr.</p></li>
+  <li><h3>Brandsperren</h3><p>Waagrechte Streifen aus nicht brennbarem Material teilen die Hohlräume. Wie viele nötig sind, muss ein Brandversuch zeigen. Jeder Streifen ist auch eine kleine Wärmebrücke.</p></li></ol>
+  <div class="two" style="margin-top:40px"><div><h3>17 Blätter reichen nicht für 18 Folien</h3><p>17 Blätter mit Metall auf einer Seite versorgen nur 17 Spalte. Darum gehört ein 18. Blatt als Abdeckung dazu, ebenfalls mit Metallschicht und gelocht. Fehlt es, steigt der U-Wert ohne Mauer von <span id="u18"></span> auf <span id="u17"></span>. Dann ist 0,20 auch im besten Fall verfehlt.</p>
+    <h3>Wie kommt der Faden durch?</h3><p>Das ist der schwierigste Punkt. Jedes der 182 Fadenstücke kreuzt alle 17 Blätter, zusammen rund 3100 Durchstiche. Die flachsten Fäden sind 1,23 m lang und gehen sehr schräg durch das Papier.</p><p>Denkbar sind zwei Wege: den fertigen Stapel mit einer langen Nadel durchnähen, oder zuerst wickeln und jedes Blatt mit Schlitzen einfädeln und verkleben. Beides kostet viel Zeit und jedes offene Loch lässt Luft durch. Ein Kern in kleineren Feldern zwischen den Fäden wäre der nächste Gedanke.</p></div>
+    <div><h3>Erster Versuch im Plattengerät</h3><p>Zwei Kerne 50 × 50 cm bauen, einen mit und einen ohne Metallschicht, dazu ein gleich dickes Stück Holzfaser. Kanten abdichten, senkrecht einbauen, Wärmestrom messen.</p><div id="plate"></div><p class="small">Erwartete λ in W/mK bei 5 °C Mitteltemperatur, aus der Formel. Liegt der Messwert mit Folie nahe bei Holzfaser, lohnt sich der Aufwand nicht.</p>
+    <h3>Die sichere erste Wahl</h3><p>Loses Stroh oder Holzfaser rieselt von selbst um die Fäden, hat keine dichten Blätter und braucht keine Folie, die altern kann. Ohne Mauer verfehlt sie 0,20 deutlich, mit 38 cm Ziegel kommt sie im besten Fall auf <span id="k1b"></span>, realistisch auf <span id="k1r"></span>. Ich würde das erste Element so bauen und die Luftblätter getrennt erproben.</p></div></div></section>
+
+<section class="band" id="vergleich" style="padding-top:0"><h2>Leichter und wärmer als der Hybrid</h2><div class="two" id="cmp"></div></section>
+
+
+<section class="band red" id="risiken"><h2>Woran die Idee scheitern könnte</h2><div class="two"><div>
+  <h3>Die Folie altert</h3><p id="risk1"></p>
+  <h3>Dichte Blätter sperren Feuchte ein</h3><p>Sind alle Blätter gleich dicht, fällt rechnerisch kein Tauwasser an, aber eingedrungenes Wasser trocknet kaum noch aus. Der schlimmste Fall ist ein einzelnes ungelochtes Blatt auf der kalten Seite: Es sammelt im Winter <span id="de1"></span> kg Wasser je m², mit 38 cm Ziegel <span id="de2"></span> kg, und trocknet im Sommer nicht aus. Mit Holzfaser fallen ohne Mauer 1,3 kg/m² an, das ist zu viel; mit 38 cm Ziegel bleibt es ohne Regen trocken. Undichte Fugen sind nicht gerechnet.</p>
+  <h3>Regen auf dem Putz macht die Wand zu nass</h3><p>Der Lehmputz gibt Schlagregen nach innen weiter. Auf einer Westfassade in Wien erreicht der Schimmelindex der Holzfaser <span id="rn1"></span>, der Papierblätter <span id="rn2"></span>, auch mit 38 cm Ziegel. Ab 3 gilt die Wand als durchgefallen (angenommene Grenze). Ohne Regen auf dem Putz bestehen beide. Die Wand braucht also einen Regenschutz, zum Beispiel eine hinterlüftete Verkleidung. Nasser Lehm hinter den Blättern trocknet nur über viele Monate, deshalb trockene Lehmplatten nehmen.</p>
+  <h3>Papier, Stroh und Hohlräume brennen</h3><p>Durchgehende Luftschichten können ein Feuer weiterleiten. Der Kern braucht Abschottungen und einen Brandversuch, bevor er an ein Haus darf.</p>
+  <h3>Zwischen Dübel und Faden bleiben 2&nbsp;mm</h3><p id="risk2"></p></div><div>
+  <h3>Spiel im Faden</h3><p>Sind einzelne Fäden bis zu 1 mm zu lang, reißt der Putz rechnerisch schon bei Sturmsog. Auch nachgebende Haken wirken wie Schlupf. Harz und Lehm kriechen unter Dauerlast. Auf eine bleibende Vorspannung darf man deshalb nicht bauen. Die Festigkeit selbst ist kaum ausgenutzt, rund 2 % der angenommenen.</p>
+  <h3>Der Putz schwindet</h3><p id="risk4"></p>
+  <h3>Viel Faden auf einer kleinen Nabe</h3><p>Jede Nabe nimmt rund 23 Schlaufen auf. Bei knapp 2 mm Fadendicke brauchen sie eine tiefe Rille in mehreren Lagen, die 3 mm dünne Scheibe aus der Rechnung genügt dafür nicht. Dort liegt der Faden außerdem am Rand der Scheibe und nicht wie gerechnet in ihrer Mitte.</p>
+  <h3>Vereinfacht gerechnet</h3><p id="risk3">Die Naben sind im Modell starr. Aufrechter Transport, Stöße beim Heben und der Innenrahmen im Detail sind nicht nachgewiesen. Lehm- und Fadenwerte sind Annahmen. Das ist eine Konzeptstudie, keine Statik.</p>
+  <h3>Nicht alles daran ist neu</h3><p>Gewickelte Faserbauten, Speichenräder und Reflexionsdämmung gibt es. Neu ist für mich die Verbindung mit Lehm; eine Patentrecherche habe ich nicht gemacht.</p></div></div>
+  <h3 style="margin-top:26px">Der billigste erste Versuch</h3><p>Das Probestück 40 × 40 cm wickeln und verputzen, mit dem Putz nach unten an den vier Naben aufhängen und Sandsäcke an die Haken der Schale hängen. Rund 21 kg einschließlich gut 4 kg Putz entsprechen dem Sturmsog der Rechnung, 31 kg dem erhöhten. Die Fäden stehen hier steiler als im ganzen Element. Das Stück prüft also Haken, Knoten und Handgriff, nicht die flachen Fäden.</p></section>
+
+<script type="module">
+import "./main.js"; import "./spannung.js"; import "./luft.js"; import "./tafeln.js"; import "./wickeln.js";
+document.body.classList.add("ready");
+</script>
+</body>
+</html>

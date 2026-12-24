@@ -1,0 +1,1261 @@
+{
+ "loads": {
+  "site": "assumed: Vienna, building height 15 m, terrain category III, corner zone A",
+  "qb": 0.46,
+  "ce": 1.9683599223610584,
+  "cpe1_A": -1.4,
+  "cp_press": 1.0,
+  "gG": 1.35,
+  "gQ": 1.5,
+  "w_suction_k": 1.268,
+  "w_press_k": 0.905
+ },
+ "materials": {
+  "fy": 220.0,
+  "gM0": 1.1,
+  "fub": 700.0,
+  "gMs_t": 1.87,
+  "gMs_v": 1.56,
+  "f_bfrp": 1000.0,
+  "eta_env": 0.7,
+  "eta_creep": 0.3,
+  "gFRP": 1.5,
+  "tau_bfrp": 150.0,
+  "E_bfrp": 50000.0,
+  "F_sleeve_Rd": 1500.0,
+  "f_flex": 0.7,
+  "f_flex_typ": 0.9,
+  "f_c": 1.5,
+  "f_adh": 0.1,
+  "gC": 1.5,
+  "F_fab_Rd": 8.0,
+  "N_anchor_Rd": 800.0,
+  "V_anchor_Rd": 1000.0
+ },
+ "recommended": {
+  "variant": "hybrid",
+  "rod_mat": "basalt",
+  "rod_d": 0.008,
+  "bolt_through": false,
+  "corner_rod": true,
+  "plate_t": 0.003,
+  "n_ties": 16,
+  "tie_d": 0.006,
+  "tie_mat": "basalt",
+  "mesh_kg_m2": 0.6,
+  "fill": "clay800"
+ },
+ "frame": {
+  "a": 15.0,
+  "t": 1.0,
+  "A": 56.0,
+  "W": 245.15555555555557,
+  "length": 3.14,
+  "mass": 1.40672
+ },
+ "cases": {
+  "brief steel": {
+   "mass": 76.12,
+   "checks": {
+    "stud M12 A4-70: bending + tension": {
+     "u": 0.379,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 504 N per stud (only 2 of 4 studs carry the weight), lever arm 42 mm, M 21.4 of 59 Nm, N 463 N"
+    },
+    "stud M12 A4-70: shear": {
+     "u": 0.027,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 504 N"
+    },
+    "wall anchor in old brick (assumed resistance)": {
+     "u": 1.083,
+     "ok": false,
+     "kind": "strength",
+     "text": "N 463 / 800 N + V 504 / 1000 N, linear interaction; pull-out tests on the real wall are mandatory"
+    },
+    "rail 80x2 alone between anchors 500 mm apart": {
+     "u": 5.431,
+     "ok": false,
+     "kind": "info",
+     "text": "flat sheet bent out of plane, M 58 Nm; so every M12 must be anchored in the masonry itself, the sheet is only a drilling template and spacer"
+    },
+    "cover over the outer M12 nut": {
+     "u": 1.453,
+     "ok": false,
+     "kind": "fit",
+     "text": "nut 10.8 + washer 2.5 + thread 3.5 + 5 mm clay cover in 15 mm plaster; a thin nut (6 mm) would still need 16 mm"
+    },
+    "M12 washer d 24 on the corner": {
+     "u": 1.333,
+     "ok": false,
+     "kind": "fit",
+     "text": "corner 18 mm wide, washer needs 24 mm (nut 21.1 mm over corners)"
+    },
+    "steel rods: bending + axial": {
+     "u": 2.45,
+     "ok": false,
+     "kind": "strength",
+     "text": "M 5.92 Nm, N 151 N"
+    },
+    "rod end sleeve": {
+     "u": 0.101,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 151 N, sleeve 1500 N assumed"
+    },
+    "outer L plate 3.0 mm": {
+     "u": 0.518,
+     "ok": true,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 104 MPa"
+    },
+    "inner L plate 3.0 mm": {
+     "u": 2.334,
+     "ok": false,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 467 MPa"
+    },
+    "plaster, field: cracking in service": {
+     "u": 4.578,
+     "ok": false,
+     "kind": "service",
+     "text": "max tension 3.20 MPa, class S II 0.7 MPa"
+    },
+    "plaster, next to the clips: hairline cracks": {
+     "u": 9.077,
+     "ok": false,
+     "kind": "service",
+     "text": "local peak 8.17 MPa against 0.9 MPa (typical data sheet); covered by the mesh"
+    },
+    "plaster cracked, over the clips: carrier mesh": {
+     "u": 99.0,
+     "ok": false,
+     "kind": "strength",
+     "text": "m 448 of 0 Nm/m, mesh 0.00 kg/m2 (0 mm2/m)"
+    },
+    "plaster cracked, field: fabric in the fine coat": {
+     "u": 13.325,
+     "ok": false,
+     "kind": "strength",
+     "text": "m 175 Nm/m, plain clay only (gamma 2)"
+    },
+    "clay fill sticking to the masonry": {
+     "u": 0.05,
+     "ok": true,
+     "kind": "strength",
+     "text": "own weight 0.83 kPa, adhesion 100 kPa / (2 x 3); the pipe coat is applied on the wall"
+    },
+    "fill density for a sound coat": {
+     "u": 0.444,
+     "ok": true,
+     "kind": "info",
+     "text": "below 800 kg/m3 crumbles and has no strength class: only after own tests"
+    },
+    "mounting by two persons": {
+     "u": 1.522,
+     "ok": false,
+     "kind": "handling",
+     "text": "76.1 kg hung on site (2 x 25 kg assumed), 0.0 kg of fill already on the wall"
+    },
+    "plaster lying flat, lifting (factor 1.5)": {
+     "u": 29.081,
+     "ok": false,
+     "kind": "handling",
+     "text": "0.56 kPa against 1.90 kPa wind"
+    }
+   }
+  },
+  "brief hybrid": {
+   "mass": 76.11,
+   "checks": {
+    "stud M12 A4-70: bending + tension": {
+     "u": 0.379,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 504 N per stud (only 2 of 4 studs carry the weight), lever arm 42 mm, M 21.4 of 59 Nm, N 463 N"
+    },
+    "stud M12 A4-70: shear": {
+     "u": 0.027,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 504 N"
+    },
+    "wall anchor in old brick (assumed resistance)": {
+     "u": 1.083,
+     "ok": false,
+     "kind": "strength",
+     "text": "N 463 / 800 N + V 504 / 1000 N, linear interaction; pull-out tests on the real wall are mandatory"
+    },
+    "rail 80x2 alone between anchors 500 mm apart": {
+     "u": 5.431,
+     "ok": false,
+     "kind": "info",
+     "text": "flat sheet bent out of plane, M 58 Nm; so every M12 must be anchored in the masonry itself, the sheet is only a drilling template and spacer"
+    },
+    "cover over the outer M12 nut": {
+     "u": 1.453,
+     "ok": false,
+     "kind": "fit",
+     "text": "nut 10.8 + washer 2.5 + thread 3.5 + 5 mm clay cover in 15 mm plaster; a thin nut (6 mm) would still need 16 mm"
+    },
+    "M12 washer d 24 on the corner": {
+     "u": 1.333,
+     "ok": false,
+     "kind": "fit",
+     "text": "corner 18 mm wide, washer needs 24 mm (nut 21.1 mm over corners)"
+    },
+    "basalt rods: bending + axial": {
+     "u": 0.367,
+     "ok": true,
+     "kind": "strength",
+     "text": "2 rods d 8 per corner; permanent M 1.09 Nm at 140 MPa (creep), wind M 4.83 Nm at 467 MPa, N 151 N"
+    },
+    "basalt rods: transverse shear": {
+     "u": 0.082,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 86 N; brittle, no impact on bare rods during handling"
+    },
+    "sag of the outer shell, long term, rods only": {
+     "u": 0.697,
+     "ok": true,
+     "kind": "service",
+     "text": "2.1 mm (creep factor 2.5, no help from the ties; limit 3 mm assumed)"
+    },
+    "rod end sleeve": {
+     "u": 0.101,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 151 N, sleeve 1500 N assumed"
+    },
+    "outer L plate 3.0 mm": {
+     "u": 0.518,
+     "ok": true,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 104 MPa"
+    },
+    "inner L plate 3.0 mm": {
+     "u": 2.334,
+     "ok": false,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 467 MPa"
+    },
+    "plaster, field: cracking in service": {
+     "u": 4.578,
+     "ok": false,
+     "kind": "service",
+     "text": "max tension 3.20 MPa, class S II 0.7 MPa"
+    },
+    "plaster, next to the clips: hairline cracks": {
+     "u": 9.077,
+     "ok": false,
+     "kind": "service",
+     "text": "local peak 8.17 MPa against 0.9 MPa (typical data sheet); covered by the mesh"
+    },
+    "plaster cracked, over the clips: carrier mesh": {
+     "u": 99.0,
+     "ok": false,
+     "kind": "strength",
+     "text": "m 448 of 0 Nm/m, mesh 0.00 kg/m2 (0 mm2/m)"
+    },
+    "plaster cracked, field: fabric in the fine coat": {
+     "u": 13.325,
+     "ok": false,
+     "kind": "strength",
+     "text": "m 175 Nm/m, plain clay only (gamma 2)"
+    },
+    "clay fill sticking to the masonry": {
+     "u": 0.05,
+     "ok": true,
+     "kind": "strength",
+     "text": "own weight 0.83 kPa, adhesion 100 kPa / (2 x 3); the pipe coat is applied on the wall"
+    },
+    "fill density for a sound coat": {
+     "u": 0.444,
+     "ok": true,
+     "kind": "info",
+     "text": "below 800 kg/m3 crumbles and has no strength class: only after own tests"
+    },
+    "mounting by two persons": {
+     "u": 1.522,
+     "ok": false,
+     "kind": "handling",
+     "text": "76.1 kg hung on site (2 x 25 kg assumed), 0.0 kg of fill already on the wall"
+    },
+    "plaster lying flat, lifting (factor 1.5)": {
+     "u": 29.072,
+     "ok": false,
+     "kind": "handling",
+     "text": "0.56 kPa against 1.90 kPa wind"
+    }
+   }
+  },
+  "brief wood": {
+   "mass": 76.69,
+   "checks": {
+    "stud M12 A4-70: bending + tension": {
+     "u": 0.382,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 508 N per stud (only 2 of 4 studs carry the weight), lever arm 42 mm, M 21.6 of 59 Nm, N 464 N"
+    },
+    "stud M12 A4-70: shear": {
+     "u": 0.027,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 508 N"
+    },
+    "wall anchor in old brick (assumed resistance)": {
+     "u": 1.087,
+     "ok": false,
+     "kind": "strength",
+     "text": "N 464 / 800 N + V 508 / 1000 N, linear interaction; pull-out tests on the real wall are mandatory"
+    },
+    "rail 80x2 alone between anchors 500 mm apart": {
+     "u": 5.434,
+     "ok": false,
+     "kind": "info",
+     "text": "flat sheet bent out of plane, M 58 Nm; so every M12 must be anchored in the masonry itself, the sheet is only a drilling template and spacer"
+    },
+    "cover over the outer M12 nut": {
+     "u": 1.453,
+     "ok": false,
+     "kind": "fit",
+     "text": "nut 10.8 + washer 2.5 + thread 3.5 + 5 mm clay cover in 15 mm plaster; a thin nut (6 mm) would still need 16 mm"
+    },
+    "M12 washer d 24 on the corner": {
+     "u": 1.333,
+     "ok": false,
+     "kind": "fit",
+     "text": "corner 18 mm wide, washer needs 24 mm (nut 21.1 mm over corners)"
+    },
+    "M12 in the wood L: edge distance": {
+     "u": 4.0,
+     "ok": false,
+     "kind": "fit",
+     "text": "EN 1995-1-1: 3 d = 36 mm to an unloaded edge (4 d loaded) (tbv), available 9 mm: splits; needs a corner block of about 80 x 80 mm"
+    },
+    "plaster, field: cracking in service": {
+     "u": 4.578,
+     "ok": false,
+     "kind": "service",
+     "text": "max tension 3.20 MPa, class S II 0.7 MPa"
+    },
+    "plaster, next to the clips: hairline cracks": {
+     "u": 9.077,
+     "ok": false,
+     "kind": "service",
+     "text": "local peak 8.17 MPa against 0.9 MPa (typical data sheet); covered by the mesh"
+    },
+    "plaster cracked, over the clips: carrier mesh": {
+     "u": 99.0,
+     "ok": false,
+     "kind": "strength",
+     "text": "m 448 of 0 Nm/m, mesh 0.00 kg/m2 (0 mm2/m)"
+    },
+    "plaster cracked, field: fabric in the fine coat": {
+     "u": 13.325,
+     "ok": false,
+     "kind": "strength",
+     "text": "m 175 Nm/m, plain clay only (gamma 2)"
+    },
+    "clay fill sticking to the masonry": {
+     "u": 0.05,
+     "ok": true,
+     "kind": "strength",
+     "text": "own weight 0.83 kPa, adhesion 100 kPa / (2 x 3); the pipe coat is applied on the wall"
+    },
+    "fill density for a sound coat": {
+     "u": 0.444,
+     "ok": true,
+     "kind": "info",
+     "text": "below 800 kg/m3 crumbles and has no strength class: only after own tests"
+    },
+    "mounting by two persons": {
+     "u": 1.534,
+     "ok": false,
+     "kind": "handling",
+     "text": "76.7 kg hung on site (2 x 25 kg assumed), 0.0 kg of fill already on the wall"
+    },
+    "plaster lying flat, lifting (factor 1.5)": {
+     "u": 29.573,
+     "ok": false,
+     "kind": "handling",
+     "text": "0.57 kPa against 1.90 kPa wind"
+    }
+   }
+  },
+  "short bolt, no ties": {
+   "mass": 49.42,
+   "checks": {
+    "stud M12 A4-70: bending + tension": {
+     "u": 0.251,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 327 N per stud (only 2 of 4 studs carry the weight), lever arm 42 mm, M 13.9 of 59 Nm, N 466 N"
+    },
+    "stud M12 A4-70: shear": {
+     "u": 0.017,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 327 N"
+    },
+    "wall anchor in old brick (assumed resistance)": {
+     "u": 0.91,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 466 / 800 N + V 327 / 1000 N, linear interaction; pull-out tests on the real wall are mandatory"
+    },
+    "rail 80x2 alone between anchors 500 mm apart": {
+     "u": 5.463,
+     "ok": false,
+     "kind": "info",
+     "text": "flat sheet bent out of plane, M 58 Nm; so every M12 must be anchored in the masonry itself, the sheet is only a drilling template and spacer"
+    },
+    "cover over the rod screws": {
+     "u": 0.684,
+     "ok": true,
+     "kind": "fit",
+     "text": "M6 button head 3.3 mm, cover 11.7 mm (wanted 8)"
+    },
+    "M12 washer d 24 on the corner": {
+     "u": 1.333,
+     "ok": false,
+     "kind": "fit",
+     "text": "corner 18 mm wide, washer needs 24 mm (nut 21.1 mm over corners)"
+    },
+    "basalt rods: bending + axial": {
+     "u": 1.043,
+     "ok": false,
+     "kind": "strength",
+     "text": "3 rods d 8 per corner; permanent M 3.31 Nm at 140 MPa (creep), wind M 13.19 Nm at 467 MPa, N 221 N"
+    },
+    "basalt rods: transverse shear": {
+     "u": 0.204,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 215 N; brittle, no impact on bare rods during handling"
+    },
+    "sag of the outer shell, long term, rods only": {
+     "u": 0.466,
+     "ok": true,
+     "kind": "service",
+     "text": "1.4 mm (creep factor 2.5, no help from the ties; limit 3 mm assumed)"
+    },
+    "rod end sleeve": {
+     "u": 0.148,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 221 N, sleeve 1500 N assumed"
+    },
+    "outer L plate 3.0 mm": {
+     "u": 0.329,
+     "ok": true,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 66 MPa"
+    },
+    "inner L plate 3.0 mm": {
+     "u": 2.237,
+     "ok": false,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 447 MPa"
+    },
+    "plaster, field: cracking in service": {
+     "u": 3.688,
+     "ok": false,
+     "kind": "service",
+     "text": "max tension 2.58 MPa, class S II 0.7 MPa"
+    },
+    "plaster, next to the clips: hairline cracks": {
+     "u": 7.466,
+     "ok": false,
+     "kind": "service",
+     "text": "local peak 6.72 MPa against 0.9 MPa (typical data sheet); covered by the mesh"
+    },
+    "plaster cracked, over the clips: carrier mesh": {
+     "u": 99.0,
+     "ok": false,
+     "kind": "strength",
+     "text": "m 367 of 0 Nm/m, mesh 0.00 kg/m2 (0 mm2/m)"
+    },
+    "plaster cracked, field: fabric in the fine coat": {
+     "u": 10.667,
+     "ok": false,
+     "kind": "strength",
+     "text": "m 140 Nm/m, plain clay only (gamma 2)"
+    },
+    "clay fill sticking to the masonry": {
+     "u": 0.022,
+     "ok": true,
+     "kind": "strength",
+     "text": "own weight 0.37 kPa, adhesion 100 kPa / (2 x 3); the pipe coat is applied on the wall"
+    },
+    "fill density for a sound coat": {
+     "u": 1.0,
+     "ok": true,
+     "kind": "info",
+     "text": "below 800 kg/m3 crumbles and has no strength class: only after own tests"
+    },
+    "mounting by two persons": {
+     "u": 0.988,
+     "ok": true,
+     "kind": "handling",
+     "text": "49.4 kg hung on site (2 x 25 kg assumed), 0.0 kg of fill already on the wall"
+    },
+    "plaster lying flat, lifting (factor 1.5)": {
+     "u": 29.132,
+     "ok": false,
+     "kind": "handling",
+     "text": "0.56 kPa against 1.90 kPa wind"
+    }
+   }
+  },
+  "recommended wood fibre": {
+   "mass": 50.51,
+   "checks": {
+    "stud M12 A4-70: bending + tension": {
+     "u": 0.212,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 272 N per stud (only 2 of 4 studs carry the weight), lever arm 42 mm, M 11.6 of 59 Nm, N 468 N"
+    },
+    "stud M12 A4-70: shear": {
+     "u": 0.014,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 272 N"
+    },
+    "wall anchor in old brick (assumed resistance)": {
+     "u": 0.857,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 468 / 800 N + V 272 / 1000 N, linear interaction; pull-out tests on the real wall are mandatory"
+    },
+    "rail 80x2 alone between anchors 500 mm apart": {
+     "u": 5.483,
+     "ok": false,
+     "kind": "info",
+     "text": "flat sheet bent out of plane, M 58 Nm; so every M12 must be anchored in the masonry itself, the sheet is only a drilling template and spacer"
+    },
+    "cover over the rod screws": {
+     "u": 0.684,
+     "ok": true,
+     "kind": "fit",
+     "text": "M6 button head 3.3 mm, cover 11.7 mm (wanted 8)"
+    },
+    "M12 washer d 24 on the corner": {
+     "u": 0.5,
+     "ok": true,
+     "kind": "fit",
+     "text": "corner 48 mm wide, washer needs 24 mm (nut 21.1 mm over corners)"
+    },
+    "basalt rods: bending + axial": {
+     "u": 0.304,
+     "ok": true,
+     "kind": "strength",
+     "text": "3 rods d 8 per corner; permanent M 1.22 Nm at 140 MPa (creep), wind M 2.85 Nm at 467 MPa, N 211 N"
+    },
+    "basalt rods: transverse shear": {
+     "u": 0.05,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 53 N; brittle, no impact on bare rods during handling"
+    },
+    "sag of the outer shell, long term, rods only": {
+     "u": 0.476,
+     "ok": true,
+     "kind": "service",
+     "text": "1.4 mm (creep factor 2.5, no help from the ties; limit 3 mm assumed)"
+    },
+    "rod end sleeve": {
+     "u": 0.141,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 211 N, sleeve 1500 N assumed"
+    },
+    "outer L plate 3.0 mm": {
+     "u": 0.101,
+     "ok": true,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 20 MPa"
+    },
+    "inner L plate 3.0 mm": {
+     "u": 0.53,
+     "ok": true,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 106 MPa"
+    },
+    "head plate with keyhole (net 35 mm)": {
+     "u": 0.488,
+     "ok": true,
+     "kind": "strength",
+     "text": "stress 98 MPa"
+    },
+    "ladder frame tube 15x15x1": {
+     "u": 0.63,
+     "ok": true,
+     "kind": "strength",
+     "text": "stress 126 MPa, 1.41 kg"
+    },
+    "diagonal ties: sleeve": {
+     "u": 0.257,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 386 N"
+    },
+    "diagonal ties: buckling under pressure": {
+     "u": 0.427,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 276 N, N_cr 1290 N, factor 2 for bow"
+    },
+    "plaster, field: cracking in service": {
+     "u": 0.71,
+     "ok": true,
+     "kind": "service",
+     "text": "max tension 0.50 MPa, class S II 0.7 MPa"
+    },
+    "plaster, next to the clips: hairline cracks": {
+     "u": 1.198,
+     "ok": false,
+     "kind": "service",
+     "text": "local peak 1.08 MPa against 0.9 MPa (typical data sheet); covered by the mesh"
+    },
+    "plaster cracked, over the clips: carrier mesh": {
+     "u": 0.864,
+     "ok": true,
+     "kind": "strength",
+     "text": "m 60 of 70 Nm/m, mesh 0.60 kg/m2 (38 mm2/m)"
+    },
+    "plaster cracked, field: fabric in the fine coat": {
+     "u": 0.647,
+     "ok": true,
+     "kind": "strength",
+     "text": "m 28 Nm/m, resistance 43 Nm/m"
+    },
+    "clay fill sticking to the masonry": {
+     "u": 0.022,
+     "ok": true,
+     "kind": "strength",
+     "text": "own weight 0.37 kPa, adhesion 100 kPa / (2 x 3); the pipe coat is applied on the wall"
+    },
+    "fill density for a sound coat": {
+     "u": 1.0,
+     "ok": true,
+     "kind": "info",
+     "text": "below 800 kg/m3 crumbles and has no strength class: only after own tests"
+    },
+    "mounting by two persons": {
+     "u": 0.822,
+     "ok": true,
+     "kind": "handling",
+     "text": "41.1 kg hung on site (2 x 25 kg assumed), 12.0 kg of fill already on the wall"
+    },
+    "plaster lying flat, lifting (factor 1.5)": {
+     "u": 0.261,
+     "ok": true,
+     "kind": "handling",
+     "text": "0.57 kPa against 1.90 kPa wind"
+    }
+   }
+  },
+  "recommended straw": {
+   "mass": 54.92,
+   "checks": {
+    "stud M12 A4-70: bending + tension": {
+     "u": 0.233,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 301 N per stud (only 2 of 4 studs carry the weight), lever arm 42 mm, M 12.8 of 59 Nm, N 470 N"
+    },
+    "stud M12 A4-70: shear": {
+     "u": 0.016,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 301 N"
+    },
+    "wall anchor in old brick (assumed resistance)": {
+     "u": 0.889,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 470 / 800 N + V 301 / 1000 N, linear interaction; pull-out tests on the real wall are mandatory"
+    },
+    "rail 80x2 alone between anchors 500 mm apart": {
+     "u": 5.507,
+     "ok": false,
+     "kind": "info",
+     "text": "flat sheet bent out of plane, M 59 Nm; so every M12 must be anchored in the masonry itself, the sheet is only a drilling template and spacer"
+    },
+    "cover over the rod screws": {
+     "u": 0.684,
+     "ok": true,
+     "kind": "fit",
+     "text": "M6 button head 3.3 mm, cover 11.7 mm (wanted 8)"
+    },
+    "M12 washer d 24 on the corner": {
+     "u": 0.5,
+     "ok": true,
+     "kind": "fit",
+     "text": "corner 48 mm wide, washer needs 24 mm (nut 21.1 mm over corners)"
+    },
+    "basalt rods: bending + axial": {
+     "u": 0.32,
+     "ok": true,
+     "kind": "strength",
+     "text": "3 rods d 8 per corner; permanent M 1.33 Nm at 140 MPa (creep), wind M 2.85 Nm at 467 MPa, N 230 N"
+    },
+    "basalt rods: transverse shear": {
+     "u": 0.055,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 58 N; brittle, no impact on bare rods during handling"
+    },
+    "sag of the outer shell, long term, rods only": {
+     "u": 0.518,
+     "ok": true,
+     "kind": "service",
+     "text": "1.6 mm (creep factor 2.5, no help from the ties; limit 3 mm assumed)"
+    },
+    "rod end sleeve": {
+     "u": 0.153,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 230 N, sleeve 1500 N assumed"
+    },
+    "outer L plate 3.0 mm": {
+     "u": 0.11,
+     "ok": true,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 22 MPa"
+    },
+    "inner L plate 3.0 mm": {
+     "u": 0.53,
+     "ok": true,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 106 MPa"
+    },
+    "head plate with keyhole (net 35 mm)": {
+     "u": 0.488,
+     "ok": true,
+     "kind": "strength",
+     "text": "stress 98 MPa"
+    },
+    "ladder frame tube 15x15x1": {
+     "u": 0.63,
+     "ok": true,
+     "kind": "strength",
+     "text": "stress 126 MPa, 1.41 kg"
+    },
+    "diagonal ties: sleeve": {
+     "u": 0.28,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 420 N"
+    },
+    "diagonal ties: buckling under pressure": {
+     "u": 0.465,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 300 N, N_cr 1290 N, factor 2 for bow"
+    },
+    "plaster, field: cracking in service": {
+     "u": 0.773,
+     "ok": true,
+     "kind": "service",
+     "text": "max tension 0.54 MPa, class S II 0.7 MPa"
+    },
+    "plaster, next to the clips: hairline cracks": {
+     "u": 1.304,
+     "ok": false,
+     "kind": "service",
+     "text": "local peak 1.17 MPa against 0.9 MPa (typical data sheet); covered by the mesh"
+    },
+    "plaster cracked, over the clips: carrier mesh": {
+     "u": 0.94,
+     "ok": true,
+     "kind": "strength",
+     "text": "m 66 of 70 Nm/m, mesh 0.60 kg/m2 (38 mm2/m)"
+    },
+    "plaster cracked, field: fabric in the fine coat": {
+     "u": 0.704,
+     "ok": true,
+     "kind": "strength",
+     "text": "m 30 Nm/m, resistance 43 Nm/m"
+    },
+    "clay fill sticking to the masonry": {
+     "u": 0.022,
+     "ok": true,
+     "kind": "strength",
+     "text": "own weight 0.37 kPa, adhesion 100 kPa / (2 x 3); the pipe coat is applied on the wall"
+    },
+    "fill density for a sound coat": {
+     "u": 1.0,
+     "ok": true,
+     "kind": "info",
+     "text": "below 800 kg/m3 crumbles and has no strength class: only after own tests"
+    },
+    "mounting by two persons": {
+     "u": 0.911,
+     "ok": true,
+     "kind": "handling",
+     "text": "45.5 kg hung on site (2 x 25 kg assumed), 12.0 kg of fill already on the wall"
+    },
+    "plaster lying flat, lifting (factor 1.5)": {
+     "u": 0.284,
+     "ok": true,
+     "kind": "handling",
+     "text": "0.57 kPa against 1.90 kPa wind"
+    }
+   }
+  },
+  "recommended, fill 1800": {
+   "mass": 76.76,
+   "checks": {
+    "stud M12 A4-70: bending + tension": {
+     "u": 0.266,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 347 N per stud (only 2 of 4 studs carry the weight), lever arm 42 mm, M 14.7 of 59 Nm, N 467 N"
+    },
+    "stud M12 A4-70: shear": {
+     "u": 0.018,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 347 N"
+    },
+    "wall anchor in old brick (assumed resistance)": {
+     "u": 0.93,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 467 / 800 N + V 347 / 1000 N, linear interaction; pull-out tests on the real wall are mandatory"
+    },
+    "rail 80x2 alone between anchors 500 mm apart": {
+     "u": 5.469,
+     "ok": false,
+     "kind": "info",
+     "text": "flat sheet bent out of plane, M 58 Nm; so every M12 must be anchored in the masonry itself, the sheet is only a drilling template and spacer"
+    },
+    "cover over the rod screws": {
+     "u": 0.684,
+     "ok": true,
+     "kind": "fit",
+     "text": "M6 button head 3.3 mm, cover 11.7 mm (wanted 8)"
+    },
+    "M12 washer d 24 on the corner": {
+     "u": 0.5,
+     "ok": true,
+     "kind": "fit",
+     "text": "corner 48 mm wide, washer needs 24 mm (nut 21.1 mm over corners)"
+    },
+    "basalt rods: bending + axial": {
+     "u": 0.304,
+     "ok": true,
+     "kind": "strength",
+     "text": "3 rods d 8 per corner; permanent M 1.22 Nm at 140 MPa (creep), wind M 2.85 Nm at 467 MPa, N 211 N"
+    },
+    "basalt rods: transverse shear": {
+     "u": 0.05,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 53 N; brittle, no impact on bare rods during handling"
+    },
+    "sag of the outer shell, long term, rods only": {
+     "u": 0.476,
+     "ok": true,
+     "kind": "service",
+     "text": "1.4 mm (creep factor 2.5, no help from the ties; limit 3 mm assumed)"
+    },
+    "rod end sleeve": {
+     "u": 0.141,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 211 N, sleeve 1500 N assumed"
+    },
+    "outer L plate 3.0 mm": {
+     "u": 0.101,
+     "ok": true,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 20 MPa"
+    },
+    "inner L plate 3.0 mm": {
+     "u": 0.53,
+     "ok": true,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 106 MPa"
+    },
+    "head plate with keyhole (net 35 mm)": {
+     "u": 0.488,
+     "ok": true,
+     "kind": "strength",
+     "text": "stress 98 MPa"
+    },
+    "ladder frame tube 15x15x1": {
+     "u": 0.63,
+     "ok": true,
+     "kind": "strength",
+     "text": "stress 126 MPa, 1.41 kg"
+    },
+    "diagonal ties: sleeve": {
+     "u": 0.257,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 386 N"
+    },
+    "diagonal ties: buckling under pressure": {
+     "u": 0.427,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 276 N, N_cr 1290 N, factor 2 for bow"
+    },
+    "plaster, field: cracking in service": {
+     "u": 0.71,
+     "ok": true,
+     "kind": "service",
+     "text": "max tension 0.50 MPa, class S II 0.7 MPa"
+    },
+    "plaster, next to the clips: hairline cracks": {
+     "u": 1.198,
+     "ok": false,
+     "kind": "service",
+     "text": "local peak 1.08 MPa against 0.9 MPa (typical data sheet); covered by the mesh"
+    },
+    "plaster cracked, over the clips: carrier mesh": {
+     "u": 0.864,
+     "ok": true,
+     "kind": "strength",
+     "text": "m 60 of 70 Nm/m, mesh 0.60 kg/m2 (38 mm2/m)"
+    },
+    "plaster cracked, field: fabric in the fine coat": {
+     "u": 0.647,
+     "ok": true,
+     "kind": "strength",
+     "text": "m 28 Nm/m, resistance 43 Nm/m"
+    },
+    "clay fill sticking to the masonry": {
+     "u": 0.05,
+     "ok": true,
+     "kind": "strength",
+     "text": "own weight 0.83 kPa, adhesion 100 kPa / (2 x 3); the pipe coat is applied on the wall"
+    },
+    "fill density for a sound coat": {
+     "u": 0.444,
+     "ok": true,
+     "kind": "info",
+     "text": "below 800 kg/m3 crumbles and has no strength class: only after own tests"
+    },
+    "mounting by two persons": {
+     "u": 1.047,
+     "ok": false,
+     "kind": "handling",
+     "text": "52.4 kg hung on site (2 x 25 kg assumed), 27.0 kg of fill already on the wall"
+    },
+    "plaster lying flat, lifting (factor 1.5)": {
+     "u": 0.261,
+     "ok": true,
+     "kind": "handling",
+     "text": "0.57 kPa against 1.90 kPa wind"
+    }
+   }
+  },
+  "recommended, rods d6": {
+   "mass": 50.4,
+   "checks": {
+    "stud M12 A4-70: bending + tension": {
+     "u": 0.211,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 272 N per stud (only 2 of 4 studs carry the weight), lever arm 42 mm, M 11.5 of 59 Nm, N 468 N"
+    },
+    "stud M12 A4-70: shear": {
+     "u": 0.014,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 272 N"
+    },
+    "wall anchor in old brick (assumed resistance)": {
+     "u": 0.856,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 468 / 800 N + V 272 / 1000 N, linear interaction; pull-out tests on the real wall are mandatory"
+    },
+    "rail 80x2 alone between anchors 500 mm apart": {
+     "u": 5.482,
+     "ok": false,
+     "kind": "info",
+     "text": "flat sheet bent out of plane, M 58 Nm; so every M12 must be anchored in the masonry itself, the sheet is only a drilling template and spacer"
+    },
+    "cover over the rod screws": {
+     "u": 0.684,
+     "ok": true,
+     "kind": "fit",
+     "text": "M6 button head 3.3 mm, cover 11.7 mm (wanted 8)"
+    },
+    "M12 washer d 24 on the corner": {
+     "u": 0.5,
+     "ok": true,
+     "kind": "fit",
+     "text": "corner 48 mm wide, washer needs 24 mm (nut 21.1 mm over corners)"
+    },
+    "basalt rods: bending + axial": {
+     "u": 0.322,
+     "ok": true,
+     "kind": "strength",
+     "text": "3 rods d 6 per corner; permanent M 0.55 Nm at 140 MPa (creep), wind M 1.22 Nm at 467 MPa, N 200 N"
+    },
+    "basalt rods: transverse shear": {
+     "u": 0.04,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 24 N; brittle, no impact on bare rods during handling"
+    },
+    "sag of the outer shell, long term, rods only": {
+     "u": 1.502,
+     "ok": false,
+     "kind": "service",
+     "text": "4.5 mm (creep factor 2.5, no help from the ties; limit 3 mm assumed)"
+    },
+    "rod end sleeve": {
+     "u": 0.133,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 200 N, sleeve 1500 N assumed"
+    },
+    "outer L plate 3.0 mm": {
+     "u": 0.092,
+     "ok": true,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 18 MPa"
+    },
+    "inner L plate 3.0 mm": {
+     "u": 0.44,
+     "ok": true,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 88 MPa"
+    },
+    "head plate with keyhole (net 35 mm)": {
+     "u": 0.511,
+     "ok": true,
+     "kind": "strength",
+     "text": "stress 102 MPa"
+    },
+    "ladder frame tube 15x15x1": {
+     "u": 0.771,
+     "ok": true,
+     "kind": "strength",
+     "text": "stress 154 MPa, 1.41 kg"
+    },
+    "diagonal ties: sleeve": {
+     "u": 0.298,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 447 N"
+    },
+    "diagonal ties: buckling under pressure": {
+     "u": 0.494,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 319 N, N_cr 1290 N, factor 2 for bow"
+    },
+    "plaster, field: cracking in service": {
+     "u": 0.926,
+     "ok": true,
+     "kind": "service",
+     "text": "max tension 0.65 MPa, class S II 0.7 MPa"
+    },
+    "plaster, next to the clips: hairline cracks": {
+     "u": 1.166,
+     "ok": false,
+     "kind": "service",
+     "text": "local peak 1.05 MPa against 0.9 MPa (typical data sheet); covered by the mesh"
+    },
+    "plaster cracked, over the clips: carrier mesh": {
+     "u": 0.842,
+     "ok": true,
+     "kind": "strength",
+     "text": "m 59 of 70 Nm/m, mesh 0.60 kg/m2 (38 mm2/m)"
+    },
+    "plaster cracked, field: fabric in the fine coat": {
+     "u": 0.842,
+     "ok": true,
+     "kind": "strength",
+     "text": "m 36 Nm/m, resistance 43 Nm/m"
+    },
+    "clay fill sticking to the masonry": {
+     "u": 0.022,
+     "ok": true,
+     "kind": "strength",
+     "text": "own weight 0.37 kPa, adhesion 100 kPa / (2 x 3); the pipe coat is applied on the wall"
+    },
+    "fill density for a sound coat": {
+     "u": 1.0,
+     "ok": true,
+     "kind": "info",
+     "text": "below 800 kg/m3 crumbles and has no strength class: only after own tests"
+    },
+    "mounting by two persons": {
+     "u": 0.82,
+     "ok": true,
+     "kind": "handling",
+     "text": "41.0 kg hung on site (2 x 25 kg assumed), 12.0 kg of fill already on the wall"
+    },
+    "plaster lying flat, lifting (factor 1.5)": {
+     "u": 0.254,
+     "ok": true,
+     "kind": "handling",
+     "text": "0.57 kPa against 1.90 kPa wind"
+    }
+   }
+  },
+  "recommended, plates 2 mm": {
+   "mass": 50.24,
+   "checks": {
+    "stud M12 A4-70: bending + tension": {
+     "u": 0.21,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 270 N per stud (only 2 of 4 studs carry the weight), lever arm 42 mm, M 11.5 of 59 Nm, N 468 N"
+    },
+    "stud M12 A4-70: shear": {
+     "u": 0.014,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 270 N"
+    },
+    "wall anchor in old brick (assumed resistance)": {
+     "u": 0.855,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 468 / 800 N + V 270 / 1000 N, linear interaction; pull-out tests on the real wall are mandatory"
+    },
+    "rail 80x2 alone between anchors 500 mm apart": {
+     "u": 5.482,
+     "ok": false,
+     "kind": "info",
+     "text": "flat sheet bent out of plane, M 58 Nm; so every M12 must be anchored in the masonry itself, the sheet is only a drilling template and spacer"
+    },
+    "cover over the rod screws": {
+     "u": 0.684,
+     "ok": true,
+     "kind": "fit",
+     "text": "M6 button head 3.3 mm, cover 11.7 mm (wanted 8)"
+    },
+    "M12 washer d 24 on the corner": {
+     "u": 0.5,
+     "ok": true,
+     "kind": "fit",
+     "text": "corner 48 mm wide, washer needs 24 mm (nut 21.1 mm over corners)"
+    },
+    "basalt rods: bending + axial": {
+     "u": 0.303,
+     "ok": true,
+     "kind": "strength",
+     "text": "3 rods d 8 per corner; permanent M 1.21 Nm at 140 MPa (creep), wind M 2.85 Nm at 467 MPa, N 210 N"
+    },
+    "basalt rods: transverse shear": {
+     "u": 0.05,
+     "ok": true,
+     "kind": "strength",
+     "text": "V 53 N; brittle, no impact on bare rods during handling"
+    },
+    "sag of the outer shell, long term, rods only": {
+     "u": 0.474,
+     "ok": true,
+     "kind": "service",
+     "text": "1.4 mm (creep factor 2.5, no help from the ties; limit 3 mm assumed)"
+    },
+    "rod end sleeve": {
+     "u": 0.14,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 210 N, sleeve 1500 N assumed"
+    },
+    "outer L plate 2.0 mm": {
+     "u": 0.185,
+     "ok": true,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 37 MPa"
+    },
+    "inner L plate 2.0 mm": {
+     "u": 1.021,
+     "ok": false,
+     "kind": "strength",
+     "text": "leg 18 mm wide, stress 204 MPa"
+    },
+    "head plate with keyhole (net 35 mm)": {
+     "u": 1.082,
+     "ok": false,
+     "kind": "strength",
+     "text": "stress 216 MPa"
+    },
+    "ladder frame tube 15x15x1": {
+     "u": 0.63,
+     "ok": true,
+     "kind": "strength",
+     "text": "stress 126 MPa, 1.41 kg"
+    },
+    "diagonal ties: sleeve": {
+     "u": 0.256,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 384 N"
+    },
+    "diagonal ties: buckling under pressure": {
+     "u": 0.425,
+     "ok": true,
+     "kind": "strength",
+     "text": "N 274 N, N_cr 1290 N, factor 2 for bow"
+    },
+    "plaster, field: cracking in service": {
+     "u": 0.706,
+     "ok": true,
+     "kind": "service",
+     "text": "max tension 0.49 MPa, class S II 0.7 MPa"
+    },
+    "plaster, next to the clips: hairline cracks": {
+     "u": 1.192,
+     "ok": false,
+     "kind": "service",
+     "text": "local peak 1.07 MPa against 0.9 MPa (typical data sheet); covered by the mesh"
+    },
+    "plaster cracked, over the clips: carrier mesh": {
+     "u": 0.859,
+     "ok": true,
+     "kind": "strength",
+     "text": "m 60 of 70 Nm/m, mesh 0.60 kg/m2 (38 mm2/m)"
+    },
+    "plaster cracked, field: fabric in the fine coat": {
+     "u": 0.644,
+     "ok": true,
+     "kind": "strength",
+     "text": "m 28 Nm/m, resistance 43 Nm/m"
+    },
+    "clay fill sticking to the masonry": {
+     "u": 0.022,
+     "ok": true,
+     "kind": "strength",
+     "text": "own weight 0.37 kPa, adhesion 100 kPa / (2 x 3); the pipe coat is applied on the wall"
+    },
+    "fill density for a sound coat": {
+     "u": 1.0,
+     "ok": true,
+     "kind": "info",
+     "text": "below 800 kg/m3 crumbles and has no strength class: only after own tests"
+    },
+    "mounting by two persons": {
+     "u": 0.817,
+     "ok": true,
+     "kind": "handling",
+     "text": "40.8 kg hung on site (2 x 25 kg assumed), 12.0 kg of fill already on the wall"
+    },
+    "plaster lying flat, lifting (factor 1.5)": {
+     "u": 0.258,
+     "ok": true,
+     "kind": "handling",
+     "text": "0.57 kPa against 1.90 kPa wind"
+    }
+   }
+  }
+ }
+}
