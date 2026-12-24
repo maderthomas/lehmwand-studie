@@ -1,6 +1,6 @@
 // Profile through the wall, drawn on the cut itself: an SVG that follows the camera. The mesh is extruded, so the line runs through one column of elements and the values are the finite element interpolation.
-import { esc, nf, MATC, MATN } from './util.js';
-import { psat } from './viewer.js';
+import { esc, nf, MATC, MATN } from './util.js?v=244da236';
+import { psat } from './viewer.js?v=244da236';
 const SOLID = ['steel', 'basalt'], H = .15, S1 = 'var(--s1)', S2 = 'var(--s2)';
 export const CQ = { T: ['Temperatur', '°C', 1], rh: ['Feuchte', '%', 1], p: ['Dampfdruck', 'Pa', 0], q: ['Wärmestrom', 'W/m²', 1], g: ['Feuchtestrom', 'g/m² am Tag', 1] };
 const nice = x => { const e = 10 ** Math.floor(Math.log10(x)), r = x / e; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * e; };
