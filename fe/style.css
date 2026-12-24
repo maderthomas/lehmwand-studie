@@ -48,3 +48,4 @@ sub,sup{line-height:0;font-size:.72em}sup{vertical-align:.45em}.seg+p,.seg+.char
 @media(max-width:1000px){.lab3{grid-template-columns:minmax(0,1fr)}.stage{height:min(62vh,560px)}.facts{grid-template-columns:1fr 1fr}.side{grid-template-columns:1fr 1fr}.side>.wide{grid-column:1/-1}}
 @media(max-width:720px){.big3{grid-template-columns:1fr 1fr}.two,.trap,.side{grid-template-columns:minmax(0,1fr)}.stage{height:min(58vh,440px)}.r{grid-template-columns:minmax(0,1fr) auto}.r i{grid-column:1/-1;grid-row:2}}
 .stage svg.prof{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}.stage svg.prof text{font-size:15px;font-weight:600}.pbar{margin:12px 0 10px}
+.stage.night{color-scheme:dark;background:#0b1022;color:#edf0fb}#st2 .prof text{font-size:14px;font-weight:700}.v{display:inline!important;font-size:inherit!important}.v.bad{color:var(--bad)}.v.mid{color:var(--mid)}.v.good{color:var(--good)}

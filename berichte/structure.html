@@ -161,6 +161,95 @@ The solid has a clamped stud and no keyhole plate; the checks use the hinged hoo
 Element choice (clamped rod d 8 against Timoshenko beam theory, stiffness ratio, <code>rod_element_test.json</code>): C3D8 2.12 (locks, not usable), C3D8R 0.94, C3D8I 1.01, C3D20R 0.96, C3D20 0.97.
 The rods are 16-sided in the mesh, which makes the 20-node rods slightly soft.</p>
 <p><img loading="lazy" alt="solid" src="bilder/structure_solid_deformed.png" /></p>
+<h3 id="3d-solid-models-of-all-walls-srcstructure_allpy-resultsstructuresolid_alljson">3D solid models of all walls (<code>src/structure_all.py</code>, <code>results/structure/solid_all.json</code>)</h3>
+<p>Half models (symmetry at x = 300 mm, full height), C3D20R, linear elastic, same mesh and loads in Abaqus 2026 and EdelweissFE/Marmot. Characteristic self-weight plus 1.27 kPa suction.
+Parts that touch are bonded: no cracks, creep, contact or lift-off. Insulation and clay fill are left out, their weight goes to the parts that carry it.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Wall</th>
+<th>nodes</th>
+<th>outwards mm, Abaqus</th>
+<th>Marmot</th>
+<th>down mm</th>
+<th>plaster tension MPa</th>
+<th>finer mesh</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>brief, steel</td>
+<td>35963</td>
+<td>10.453</td>
+<td>10.453</td>
+<td>0.72</td>
+<td>7.15</td>
+<td>-</td>
+</tr>
+<tr>
+<td>hybrid with ladder frame (chapter above)</td>
+<td>94800</td>
+<td>1.014</td>
+<td>1.014</td>
+<td>0.24</td>
+<td>1.05</td>
+<td>-</td>
+</tr>
+<tr>
+<td>I-joists, six laths, 8 anchors</td>
+<td>37560</td>
+<td>0.351</td>
+<td>0.351</td>
+<td>0.08</td>
+<td>0.28</td>
+<td>0.30</td>
+</tr>
+<tr>
+<td>cross battens</td>
+<td>31044</td>
+<td>0.378</td>
+<td>0.378</td>
+<td>0.10</td>
+<td>0.39</td>
+<td>0.40</td>
+</tr>
+<tr>
+<td>wood-fibre board</td>
+<td>50783</td>
+<td>0.460</td>
+<td>0.460</td>
+<td>0.11</td>
+<td>0.09</td>
+<td>0.09</td>
+</tr>
+<tr>
+<td>Fadenwand (both cores)</td>
+<td>15696</td>
+<td>0.360</td>
+<td>0.360</td>
+<td>0.02</td>
+<td>0.19</td>
+<td>0.22</td>
+</tr>
+<tr>
+<td>I-joists with clay shingles</td>
+<td>39356</td>
+<td>0.147</td>
+<td>0.147</td>
+<td>0.02</td>
+<td>0.65</td>
+<td>0.65</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>The solvers differ by at most 5e-07 mm and 5e-06 MPa; the support reactions equal the loads.</li>
+<li><strong>Plaster tension is the value at the surface</strong> (linear from the means of the two element layers). The element means used before are too low in bending: hybrid 0.72 instead of 1.05 MPa. The table above lists element means.</li>
+<li>Against the older models: brief 10.5 mm (shell and beam 10.3), five-lath ST 0.41 MPa (shell 0.37, fine 0.43), DP 0.09 (0.08), Fadenwand 0.36 mm and 41 N per thread (0.37 mm and 39 N with tension-only threads).</li>
+<li>ST deflects less than the older model (five laths 0.42 against 0.63 mm), because the joints are bonded instead of springs at the screws.</li>
+<li>The brief at 7 MPa has cracked long before: there the linear model only says that it fails. STL stays at 0.65 MPa, just under the assumed 0.7 MPa, with the peak at the clips.</li>
+<li>Threads carry both signs here, valid under suction or pretension; the dowels act only under wind pressure and are left out. Timber is isotropic with the stiffness along the grain.</li>
+</ul>
 <h2 id="assembly">Assembly</h2>
 <p><code>assembly.json</code> (10 steps, DE/EN, parts and directions), <code>bom.json</code>. Tolerances: depth +-10 mm by the head nuts, in plane about +-2 mm in the slot, so the studs are drilled with the rail as template.
 Joint 10 mm with compression tape. The next element blocks unhooking (stroke 20 mm). The top row needs 20 mm free height and a wedge.

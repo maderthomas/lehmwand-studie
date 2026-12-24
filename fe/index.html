@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="../fonts/barlow.css">
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=244da236">
+<link rel="stylesheet" href="style.css?v=d3e1a16e">
 <script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/addons/controls/OrbitControls.js":"../lib/OrbitControls.js","three/addons/environments/RoomEnvironment.js":"../lib/RoomEnvironment.js"}}</script>
 </head>
 <body>
@@ -22,14 +22,14 @@
 
 <section class="band" id="modell"><h2>In das Netz hineinschauen</h2>
   <p>Das sind die Netze und Knotenwerte aus der Rechnung, keine Zeichnung. Gerechnet wird ein Viertel des Elements, weil es zweifach symmetrisch ist: 300 × 625 mm und 200 mm tief. Ziehen dreht das Modell, Antippen zeigt die Werte.</p>
-  <p>Das Diagramm steht direkt auf dem Schnitt: Es zeigt den Verlauf von der Raumseite nach außen, genau durch die angetippte Stelle. Bei Wärmestrom und Feuchtestrom zeigen Pfeile, wohin es fließt. „Linie merken“ hält einen Verlauf fest, um ihn mit einer anderen Stelle oder einer anderen Wand zu vergleichen.</p>
+  <p>Das Diagramm steht direkt auf dem Schnitt: Es zeigt den Verlauf von der Raumseite nach außen, genau durch die angetippte Stelle. Die Lichtpunkte laufen mit dem Wärmestrom, bei Feuchte mit dem Dampf. Ohne Lichtpunkte ist der Körper voll eingefärbt, und Pfeile zeigen die Richtung. „Linie merken“ hält einen Verlauf fest, um ihn mit einer anderen Stelle oder einer anderen Wand zu vergleichen.</p>
   <div class="seg" id="mv" role="group" aria-label="Wand"></div>
   <div class="lab3">
     <div><div class="rig stage" id="st1"><p class="wait">Netz wird geladen</p><div class="zoom"><button type="button" id="zi1" aria-label="Näher">+</button><button type="button" id="zo1" aria-label="Weiter weg">−</button></div></div>
     <div class="scale" id="sc1"></div><p class="small ax" id="ax1"></p>
-    <div class="seg pbar"><button type="button" id="prt" aria-pressed="true">Verlauf</button><button type="button" id="prn">Heranholen</button><button type="button" id="prw">Ganzes Modell</button><button type="button" id="prm" aria-pressed="false">Linie merken</button></div>
+    <div class="seg pbar"><button type="button" id="glow" aria-pressed="true">Lichtpunkte</button><button type="button" id="prt" aria-pressed="true">Verlauf</button><button type="button" id="prn">Heranholen</button><button type="button" id="prw">Ganzes Modell</button><button type="button" id="prm" aria-pressed="false">Linie merken</button></div>
     <div class="seg" id="cq" role="group" aria-label="Größe im Verlauf"></div>
-    <p class="small ax" id="pl"></p>
+    <p class="small ax" id="gl"></p><p class="small ax" id="pl"></p>
     <div class="probe" id="pr1" aria-live="polite">Modell antippen: Dort läuft dann die Messlinie durch die Wand. Im Diagramm wischen, um Werte abzulesen.</div></div>
     <div class="side">
       <div class="lab wide"><span id="lq1">Zeigen</span><div class="seg" id="mq" role="group" aria-labelledby="lq1"></div></div>
@@ -85,8 +85,9 @@
   <p class="small">µ sagt, wie stark der Putz den Dampf bremst: 8 nach Norm, 18,5 ist der höchste gefundene Messwert. Abaqus und das eigene FE-Programm wurden für diese Prüfung neu geschrieben. Materialwerte, Wetterdaten und Gleichungen sind in allen drei gleich, ein Fehler darin würde nicht auffallen. Klimadaten: GeoSphere Austria, CC BY 4.0.</p>
 </section>
 
-<section class="band" id="statik"><h2>Der Putz trägt nur mit Rahmen und Schrägankern</h2>
-  <p>Hybridwand als Halbmodell mit Volumenelementen (C3D20R, 94.800 Knoten): Putzschale, Winkel, Basaltstäbe, schräge Anker, Rahmen und Bolzen. Dämmung und Lehmfüllung sind weggelassen, weil sie keinen Zug übertragen.</p>
+<section class="band" id="statik"><h2>Trägt das? Alle Wände unter Eigengewicht und Windsog</h2>
+  <p>Jede Wand als Halbmodell aus Volumenelementen (C3D20R, 16.000 bis 95.000 Knoten), in Abaqus und Marmot mit demselben Netz. Alle Materialien sind linear elastisch: Es gibt keine Risse, kein Kriechen und kein Abheben an Kontaktflächen, berührende Teile sind fest verbunden.</p>
+  <div class="seg" id="sv" role="group" aria-label="Wand"></div><p class="small" id="sw" style="margin-top:12px"></p>
   <div class="lab3">
     <div><div class="rig stage" id="st2"><p class="wait">Netz wird geladen</p><div class="zoom"><button type="button" id="zi2" aria-label="Näher">+</button><button type="button" id="zo2" aria-label="Weiter weg">−</button></div></div>
     <div class="scale" id="sc2"></div><p class="small ax" id="ax2"></p>
@@ -96,11 +97,15 @@
       <div class="lab wide"><span id="lq2">Zeigen</span><div class="seg" id="sq" role="group" aria-labelledby="lq2"></div></div>
       <label for="df" class="wide">Verformung überhöht <output id="of"></output><input type="range" id="df" min="0" max="150" value="60"></label>
       <div class="lab wide"><span id="lm2">Teile ein und aus</span><div class="chips" id="sm" role="group" aria-labelledby="lm2"></div></div>
-      <div class="seg wide"><button type="button" id="wig" class="go">Bewegung zeigen</button><button type="button" id="lines2" aria-pressed="true">Netzlinien</button></div>
+      <div class="seg wide"><button type="button" id="wig" class="go">Bewegung zeigen</button><button type="button" id="sup" aria-pressed="true">Lager und Lasten</button><button type="button" id="lines2" aria-pressed="true">Netzlinien</button></div>
     </div>
   </div>
-  <div class="two"><div><h3>Eigengewicht und Windsog zusammen</h3><table class="stack" id="stt"></table><p class="small">Spannungen als Mittel je Element. Die Spitze im Putz sinkt mit feinerem Netz von 0,72 auf 0,60&nbsp;MPa. Sie ist also nicht auskonvergiert und taugt nur als Größenordnung. Angenommene Grenze: 0,7&nbsp;MPa.</p></div>
-  <div><h3>Das falsche Element macht den Stab doppelt so steif</h3><p>Ein Basaltstab, 8&nbsp;mm dick und 144&nbsp;mm lang, beidseits eingespannt. Ein Ende wird um 1&nbsp;mm verschoben. Verglichen wird die Kraft mit der Balkentheorie.</p><div class="rows" id="rod"></div><p class="small">C3D8 versteift bei Biegung („Locking“) und ist hier unbrauchbar. Ein einfacher Balken zum Vergleich deckt das sofort auf.</p></div></div>
+  <div class="facts" id="sf"></div>
+  <h3>Wo gehalten wird und was zieht</h3>
+  <p><b>Orange:</b> feste Lager an den Ankern, Bolzen oder Naben. Bei der Holzfaserplatte halten die Teller nur gegen den Sog, das Lehmbett dahinter hält seitlich. <b>Violett:</b> Symmetrieebene, dort bewegt sich nichts quer. <b>Blau:</b> Windsog 1,27&nbsp;kN/m² auf die ganze Außenfläche, der charakteristische Wert an einer Gebäudeecke in Wien. <b>Grün:</b> Eigengewicht der modellierten Teile samt Anhang. Die Zahlen sind die Kräfte aus der Rechnung, oben und unten jeweils am Anker mit dem größten Zug.</p>
+  <h3>Alle Wände bei Eigengewicht und Windsog</h3><table class="stack" id="stt"></table>
+  <p class="small">Zug im Putz ist der Wert an der Oberfläche, bei angenommener Grenze von 0,7&nbsp;MPa. Eine frühere Fassung dieser Seite zeigte Mittelwerte je Element, für die Hybridwand 0,72 statt 1,05&nbsp;MPa. Die waren zu günstig, weil sich der Putz biegt. Spitzen an Klammern und Ecken hängen von der Netzweite ab und sind eine Größenordnung, kein Nachweis. Lasten ohne Sicherheitsbeiwerte.</p>
+  <div class="two"><div><h3>Das falsche Element macht den Stab doppelt so steif</h3><p>Ein Basaltstab, 8&nbsp;mm dick und 144&nbsp;mm lang, beidseits eingespannt. Ein Ende wird um 1&nbsp;mm verschoben. Verglichen wird die Kraft mit der Balkentheorie.</p><div class="rows" id="rod"></div><p class="small">C3D8 versteift bei Biegung („Locking“) und ist hier unbrauchbar. Ein einfacher Balken zum Vergleich deckt das sofort auf.</p></div></div>
 </section>
 
 <section class="band tint" id="nachrechnen"><h2>So rechnet ihr das selbst nach</h2>
@@ -121,6 +126,6 @@
   <p>Ausführlich, mit allen Tabellen und Bildern: <a href="../berichte/solvers.html">Wärme</a>, <a href="../berichte/hygro_solvers.html">Feuchte und Regen</a>, <a href="../berichte/structure.html">Statik</a> (Englisch).</p>
 </section>
 <div id="tip" hidden></div>
-<script type="module" src="main.js?v=244da236"></script>
+<script type="module" src="main.js?v=d3e1a16e"></script>
 </body>
 </html>
