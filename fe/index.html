@@ -22,16 +22,21 @@
 
 <section class="band" id="modell"><h2>In das Netz hineinschauen</h2>
   <p>Das sind die Netze und Knotenwerte aus der Rechnung, keine Zeichnung. Gerechnet wird ein Viertel des Elements, weil es zweifach symmetrisch ist: 300 × 625 mm und 200 mm tief. Ziehen dreht das Modell, Antippen zeigt die Werte.</p>
+  <p>Das Diagramm steht direkt auf dem Schnitt: Es zeigt den Verlauf von der Raumseite nach außen, genau durch die angetippte Stelle. Bei Wärmestrom und Feuchtestrom zeigen Pfeile, wohin es fließt. „Linie merken“ hält einen Verlauf fest, um ihn mit einer anderen Stelle oder einer anderen Wand zu vergleichen.</p>
   <div class="seg" id="mv" role="group" aria-label="Wand"></div>
   <div class="lab3">
     <div><div class="rig stage" id="st1"><p class="wait">Netz wird geladen</p><div class="zoom"><button type="button" id="zi1" aria-label="Näher">+</button><button type="button" id="zo1" aria-label="Weiter weg">−</button></div></div>
     <div class="scale" id="sc1"></div><p class="small ax" id="ax1"></p>
-    <div class="probe" id="pr1" aria-live="polite">Modell antippen, um Temperatur und Feuchte abzulesen.</div></div>
+    <div class="seg pbar"><button type="button" id="prt" aria-pressed="true">Verlauf</button><button type="button" id="prn">Heranholen</button><button type="button" id="prw">Ganzes Modell</button><button type="button" id="prm" aria-pressed="false">Linie merken</button></div>
+    <div class="seg" id="cq" role="group" aria-label="Größe im Verlauf"></div>
+    <p class="small ax" id="pl"></p>
+    <div class="probe" id="pr1" aria-live="polite">Modell antippen: Dort läuft dann die Messlinie durch die Wand. Im Diagramm wischen, um Werte abzulesen.</div></div>
     <div class="side">
       <div class="lab wide"><span id="lq1">Zeigen</span><div class="seg" id="mq" role="group" aria-labelledby="lq1"></div></div>
       <label for="cz">Von außen abtragen <output id="oz"></output><input type="range" id="cz" min="0" max="200" value="0"></label>
       <label for="cx">Von der Seite schneiden <output id="ox"></output><input type="range" id="cx" min="0" max="290" value="75"></label>
       <label for="cy">Von oben schneiden <output id="oy"></output><input type="range" id="cy" min="0" max="600" value="0"></label>
+      <label for="ch">Höhe der Messlinie <output id="oh"></output><input type="range" id="ch" min="0" max="625" value="625"></label>
       <div class="lab wide"><span id="lm1">Material ein und aus</span><div class="chips" id="mm" role="group" aria-labelledby="lm1"></div></div>
       <div class="seg wide"><button type="button" id="onlyfix">Nur Befestigung</button><button type="button" id="all1">Alles zeigen</button><button type="button" id="lines1" aria-pressed="true">Netzlinien</button></div>
     </div>
